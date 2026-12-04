@@ -1,9 +1,22 @@
 # Entity classes and repositories for Users, Assets, Incidents and Investigation Notes
 # Maya Zeaiter
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from typing import List, Optional
 
 from database import connect_to_db
+
+
+def shallow_dict(obj):
+    """Sprint II optimization (Maya Zeaiter): dataclasses.asdict() deep-copies every value recursively,
+    which profiling showed was ~75% of GET /users. Our entities only hold flat str/int/None values, so a
+    plain field-to-value dict gives the same JSON at a fraction of the cost. Field names are cached per class."""
+    names = _FIELD_NAMES.get(type(obj))
+    if names is None:
+        names = _FIELD_NAMES[type(obj)] = tuple(f.name for f in fields(obj))
+    return {name: getattr(obj, name) for name in names}
+
+
+_FIELD_NAMES = {}
 
 
 # ---------------------------------------------------------------- entities
@@ -21,7 +34,7 @@ class User:
     last_login_date: Optional[str]
 
     def to_dict(self):
-        data = asdict(self)
+        data = shallow_dict(self)
         data.pop("password_hash")  # never returned by the API
         return data
 
@@ -41,7 +54,7 @@ class Asset:
     created_date: str
 
     def to_dict(self):
-        return asdict(self)
+        return shallow_dict(self)
 
 
 @dataclass
@@ -53,7 +66,7 @@ class InvestigationNote:
     creation_timestamp: str
 
     def to_dict(self):
-        return asdict(self)
+        return shallow_dict(self)
 
 
 @dataclass
@@ -82,7 +95,7 @@ class Incident:
         return new_status == self.next_status()
 
     def to_dict(self):
-        data = asdict(self)
+        data = shallow_dict(self)
         data["notes"] = [n.to_dict() for n in self.notes]
         return data
 
@@ -170,6 +183,17 @@ class UserRepository(BaseRepository):
     def touch_last_login(self, user_id):
         self._execute("UPDATE users SET last_login_date = datetime('now') WHERE user_id = ?", (user_id,))
 
+    def usernames_for(self, user_ids):
+        """Sprint II optimization: {user_id: username} for many users in ONE query (avoids N+1 lookups)."""
+        ids = sorted({uid for uid in user_ids if uid})
+        names = {}
+        for start in range(0, len(ids), 900):  # stay below SQLite's bound-parameter limit
+            chunk = ids[start:start + 900]
+            rows = self._query(f"SELECT user_id, username FROM users WHERE user_id IN "
+                               f"({', '.join('?' for _ in chunk)})", tuple(chunk))
+            names.update({r["user_id"]: r["username"] for r in rows})
+        return names
+
 
 class AssetRepository(BaseRepository):
     table, pk, entity = "assets", "asset_id", Asset
@@ -198,6 +222,13 @@ class IncidentRepository(BaseRepository):
         if incident and with_notes:
             incident.notes = self.notes.for_incident(record_id)
         return incident
+
+    def summaries_for_asset(self, asset_id):
+        """Sprint II optimization: only the 4 columns GET /assets/<id> shows, as plain dicts, instead of
+        SELECT * + a full Incident object (with its long description) per related incident."""
+        rows = self._query("SELECT incident_id, title, severity, status FROM incidents WHERE asset_id = ? "
+                           "ORDER BY incident_id", (asset_id,))
+        return [dict(r) for r in rows]
 
 
 # ---------------------------------------------------------------- Services 4-5 entities (Zeinab Harb)

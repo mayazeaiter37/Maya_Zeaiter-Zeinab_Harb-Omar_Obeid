@@ -1,0 +1,34 @@
+Timer unit: 0.001 s
+
+Total time: 0.66469 s
+File: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/users_service.py
+Function: get_all_users at line 186
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   186                                           @users_bp.route("/users", methods=["GET"])
+   187                                           @require_roles(ADMIN, AUDITOR, service=SERVICE)
+   188                                           def get_all_users():
+   189        20        579.2     29.0     87.1      all_users = [u.to_dict() for u in users.get_all()]
+   190        20         85.5      4.3     12.9      return success(f"{len(all_users)} user(s) found", {"count": len(all_users), "users": all_users})
+
+Total time: 0.188704 s
+File: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/models.py
+Function: User.to_dict at line 36
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    36                                               def to_dict(self):
+    37     40200        171.3      0.0     90.8          data = shallow_dict(self)
+    38     40200         11.5      0.0      6.1          data.pop("password_hash")  # never returned by the API
+    39     40200          5.9      0.0      3.1          return data
+
+Total time: 0.35741 s
+File: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/models.py
+Function: BaseRepository.get_all at line 134
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   134                                               def get_all(self):
+   135        20        357.4     17.9    100.0          return [self._to_entity(r) for r in self._query(f"SELECT * FROM {self.table} ORDER BY {self.pk}")]
+

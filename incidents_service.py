@@ -44,10 +44,16 @@ def _username(user_id):
     return user.username if user else None
 
 
-def _present(incident):
+def _present(incident, usernames=None):
+    """Incident plus reporter/analyst usernames. Lists pass a preloaded {user_id: username} map
+    (Sprint II optimization: one query for all users instead of two queries per incident)."""
     data = incident.to_dict()
-    data["reporter_username"] = _username(incident.reporter_id)
-    data["assigned_analyst_username"] = _username(incident.assigned_analyst_id)
+    if usernames is None:
+        data["reporter_username"] = _username(incident.reporter_id)
+        data["assigned_analyst_username"] = _username(incident.assigned_analyst_id)
+    else:
+        data["reporter_username"] = usernames.get(incident.reporter_id)
+        data["assigned_analyst_username"] = usernames.get(incident.assigned_analyst_id)
     return data
 
 
@@ -107,7 +113,9 @@ def create_incident():
 @incidents_bp.route("/incidents", methods=["GET"])
 @require_roles(ADMIN, AUDITOR, service=SERVICE)
 def get_all_incidents():
-    all_incidents = [_present(i) for i in incidents.get_all()]
+    rows = incidents.get_all()
+    usernames = users.usernames_for([i.reporter_id for i in rows] + [i.assigned_analyst_id for i in rows])
+    all_incidents = [_present(i, usernames) for i in rows]
     return success(f"{len(all_incidents)} incident(s) found",
                    {"count": len(all_incidents), "incidents": all_incidents})
 

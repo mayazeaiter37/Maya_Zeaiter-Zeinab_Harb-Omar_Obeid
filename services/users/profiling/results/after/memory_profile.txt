@@ -1,0 +1,29 @@
+Filename: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/users_service.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   186    100.4 MiB     99.9 MiB          20   @users_bp.route("/users", methods=["GET"])
+   187                                         @require_roles(ADMIN, AUDITOR, service=SERVICE)
+   188                                         def get_all_users():
+   189    100.4 MiB 4016663.6 MiB       40060       all_users = [u.to_dict() for u in users.get_all()]
+   190    100.4 MiB      0.6 MiB          20       return success(f"{len(all_users)} user(s) found", {"count": len(all_users), "users": all_users})
+
+
+Filename: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/models.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+    36    100.4 MiB 4014756.7 MiB       40200       def to_dict(self):
+    37    100.4 MiB      0.0 MiB       40200           data = shallow_dict(self)
+    38    100.4 MiB      0.0 MiB       40200           data.pop("password_hash")  # never returned by the API
+    39    100.4 MiB      0.0 MiB       40200           return data
+
+
+Filename: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/models.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   134    100.4 MiB   2007.3 MiB          20       def get_all(self):
+   135    100.4 MiB      0.0 MiB       40060           return [self._to_entity(r) for r in self._query(f"SELECT * FROM {self.table} ORDER BY {self.pk}")]
+
+

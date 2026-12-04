@@ -1,0 +1,29 @@
+{
+  "service": "Users and Identity Management",
+  "label": "after",
+  "environment": {
+    "python": "3.11.5",
+    "platform": "macOS-26.6.2-x86_64-i386-64bit",
+    "processor": "i386"
+  },
+  "workload": {
+    "users": 2000,
+    "assets": 1000,
+    "incidents": 5000,
+    "description": "20 x GET /users (2000 users each) + 200 x GET /users/<username>, as a Security Administrator"
+  },
+  "wall_time_ms": {
+    "median": 709.07,
+    "min": 704.41,
+    "max": 787.43,
+    "runs": 5
+  },
+  "cprofile": {
+    "function_calls": 996405,
+    "total_time_ms": 1007.19
+  },
+  "memory": {
+    "peak_rss_mib": 93.17,
+    "peak_python_alloc_mib": 4.65
+  }
+}

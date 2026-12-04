@@ -38,9 +38,7 @@ def _with_relations(asset):
     owner = users.get_by_id(asset.owner_id)
     data["owner"] = {"user_id": owner.user_id, "full_name": owner.full_name,
                      "username": owner.username} if owner else None
-    related = incidents.search(exact={"asset_id": asset.asset_id})
-    data["related_incidents"] = [{"incident_id": i.incident_id, "title": i.title, "severity": i.severity,
-                                  "status": i.status} for i in related]
+    data["related_incidents"] = incidents.summaries_for_asset(asset.asset_id)  # Sprint II optimization
     return data
 
 

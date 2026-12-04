@@ -1,0 +1,44 @@
+Timer unit: 0.001 s
+
+Total time: 0.489394 s
+File: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/assets_service.py
+Function: get_asset at line 103
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   103                                           @assets_bp.route("/assets/<int:asset_id>", methods=["GET"])
+   104                                           @require_roles(ADMIN, ANALYST, AUDITOR, service=SERVICE)
+   105                                           def get_asset(asset_id):
+   106       200         91.4      0.5     18.7      asset = assets.get_by_id(asset_id)
+   107       200          0.0      0.0      0.0      if asset is None:
+   108                                                   raise ApiError(f"Asset with id {asset_id} not found", 404)
+   109       200        397.9      2.0     81.3      return success("Asset found", _with_relations(asset))
+
+Total time: 0.35958 s
+File: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/assets_service.py
+Function: _with_relations at line 35
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    35                                           def _with_relations(asset):
+    36                                               """Asset plus its owner and related incidents (relationships required by the spec)."""
+    37       200          1.7      0.0      0.5      data = asset.to_dict()
+    38       200         89.7      0.4     25.0      owner = users.get_by_id(asset.owner_id)
+    39       400          0.2      0.0      0.1      data["owner"] = {"user_id": owner.user_id, "full_name": owner.full_name,
+    40       400          0.1      0.0      0.0                       "username": owner.username} if owner else None
+    41       200        267.8      1.3     74.5      data["related_incidents"] = incidents.summaries_for_asset(asset.asset_id)  # Sprint II optimization
+    42       200          0.0      0.0      0.0      return data
+
+Total time: 0.26662 s
+File: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/models.py
+Function: IncidentRepository.summaries_for_asset at line 226
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   226                                               def summaries_for_asset(self, asset_id):
+   227                                                   """Sprint II optimization: only the 4 columns GET /assets/<id> shows, as plain dicts, instead of
+   228                                                   SELECT * + a full Incident object (with its long description) per related incident."""
+   229       400        253.0      0.6     94.9          rows = self._query("SELECT incident_id, title, severity, status FROM incidents WHERE asset_id = ? "
+   230       200          0.1      0.0      0.0                             "ORDER BY incident_id", (asset_id,))
+   231       200         13.6      0.1      5.1          return [dict(r) for r in rows]
+

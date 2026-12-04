@@ -1,0 +1,39 @@
+Filename: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/assets_service.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   103     81.7 MiB     81.6 MiB         200   @assets_bp.route("/assets/<int:asset_id>", methods=["GET"])
+   104                                         @require_roles(ADMIN, ANALYST, AUDITOR, service=SERVICE)
+   105                                         def get_asset(asset_id):
+   106     81.7 MiB      0.0 MiB         200       asset = assets.get_by_id(asset_id)
+   107     81.7 MiB      0.0 MiB         200       if asset is None:
+   108                                                 raise ApiError(f"Asset with id {asset_id} not found", 404)
+   109     81.7 MiB  16334.4 MiB         200       return success("Asset found", _with_relations(asset))
+
+
+Filename: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/assets_service.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+    35     81.7 MiB  16334.4 MiB         200   def _with_relations(asset):
+    36                                             """Asset plus its owner and related incidents (relationships required by the spec)."""
+    37     81.7 MiB      0.0 MiB         200       data = asset.to_dict()
+    38     81.7 MiB      0.0 MiB         200       owner = users.get_by_id(asset.owner_id)
+    39     81.7 MiB      0.0 MiB         400       data["owner"] = {"user_id": owner.user_id, "full_name": owner.full_name,
+    40     81.7 MiB      0.0 MiB         400                        "username": owner.username} if owner else None
+    41     81.7 MiB  16334.4 MiB         200       data["related_incidents"] = incidents.summaries_for_asset(asset.asset_id)  # Sprint II optimization
+    42     81.7 MiB      0.0 MiB         200       return data
+
+
+Filename: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/models.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   226     81.7 MiB  16334.4 MiB         200       def summaries_for_asset(self, asset_id):
+   227                                                 """Sprint II optimization: only the 4 columns GET /assets/<id> shows, as plain dicts, instead of
+   228                                                 SELECT * + a full Incident object (with its long description) per related incident."""
+   229     81.7 MiB      0.0 MiB         400           rows = self._query("SELECT incident_id, title, severity, status FROM incidents WHERE asset_id = ? "
+   230     81.7 MiB      0.0 MiB         200                              "ORDER BY incident_id", (asset_id,))
+   231     81.7 MiB      0.0 MiB       20600           return [dict(r) for r in rows]
+
+
