@@ -26,6 +26,16 @@ x-service-env: &service-env
   MFA_ISSUER: ${MFA_ISSUER:-SecurityIR-Backend}
   MFA_ENFORCE_ADMIN: ${MFA_ENFORCE_ADMIN:-true}
 
+# Third-party notification provider settings (Omar Obeid, Services 7-8). The key is a Docker secret file.
+x-provider-env: &provider-env
+  NOTIFY_PROVIDER: http
+  NOTIFY_PROVIDER_URL: ${NOTIFY_PROVIDER_URL:-http://notify-provider:5000/v1/messages}
+  NOTIFY_PROVIDER_API_KEY_FILE: /run/secrets/notify_provider_api_key
+  NOTIFY_PROVIDER_TIMEOUT_SECONDS: ${NOTIFY_PROVIDER_TIMEOUT_SECONDS:-3}
+  NOTIFY_PROVIDER_MAX_ATTEMPTS: ${NOTIFY_PROVIDER_MAX_ATTEMPTS:-3}
+  NOTIFY_PROVIDER_BACKOFF_SECONDS: ${NOTIFY_PROVIDER_BACKOFF_SECONDS:-0.5}
+  NOTIFY_PROVIDER_SENDER: ${NOTIFY_PROVIDER_SENDER:-security-alerts@company.com}
+
 x-service-common: &service-common
   restart: unless-stopped
   networks: [secnet]
@@ -94,7 +104,59 @@ services:
   # with dockerfile: services/<name>/Dockerfile
 
   # ---------------------------------------------------------------- Omar Obeid (Services 7-9)
-  # vulnerabilities-service (5107), notifications-service (5108), playbooks-service (5109)
+  # First time also:  python scripts/rotate_provider_key.py --init   (creates secrets/notify_provider_api_key.txt)
+  vulnerabilities-service:
+    <<: *service-common
+    image: secir/vulnerabilities-service:2.0.0
+    build:
+      context: .
+      dockerfile: services/vulnerabilities/Dockerfile
+    container_name: secir-vulnerabilities
+    environment:
+      <<: [*service-env, *provider-env]
+    secrets: [secret_key, secret_key_previous, notify_provider_api_key]
+    ports: ["5107:5000"]
+
+  notifications-service:
+    <<: *service-common
+    image: secir/notifications-service:2.0.0
+    build:
+      context: .
+      dockerfile: services/notifications/Dockerfile
+    container_name: secir-notifications
+    environment:
+      <<: [*service-env, *provider-env]
+    secrets: [secret_key, secret_key_previous, notify_provider_api_key]
+    ports: ["5108:5000"]
+
+  playbooks-service:
+    <<: *service-common
+    image: secir/playbooks-service:2.0.0
+    build:
+      context: .
+      dockerfile: services/playbooks/Dockerfile
+    container_name: secir-playbooks
+    environment:
+      <<: *service-env
+      WORKFLOW_ALERT_THRESHOLD_MINUTES: ${WORKFLOW_ALERT_THRESHOLD_MINUTES:-1440}
+      WORKFLOW_ALERT_SCAN_INTERVAL_SECONDS: ${WORKFLOW_ALERT_SCAN_INTERVAL_SECONDS:-300}
+    ports: ["5109:5000"]
+
+  # Mock third-party email provider (Enhancement 2). The services reach it by name on secnet;
+  # host port 5110 only lets you inspect its outbox (GET /v1/messages) and switch its mode.
+  notify-provider:
+    image: secir/notify-provider:1.0.0
+    build:
+      context: .
+      dockerfile: services/notifications/mock_provider/Dockerfile
+    container_name: secir-notify-provider
+    restart: unless-stopped
+    networks: [secnet]
+    environment:
+      MOCK_PROVIDER_API_KEY_FILE: /run/secrets/notify_provider_api_key
+      MOCK_PROVIDER_SLOW_SECONDS: ${MOCK_PROVIDER_SLOW_SECONDS:-5}
+    secrets: [notify_provider_api_key]
+    ports: ["5110:5000"]
 
 networks:
   secnet:
@@ -108,3 +170,5 @@ secrets:
     file: ./secrets/secret_key.txt
   secret_key_previous:
     file: ./secrets/secret_key_previous.txt
+  notify_provider_api_key:  # Omar Obeid
+    file: ./secrets/notify_provider_api_key.txt
