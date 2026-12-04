@@ -153,3 +153,48 @@ CREATE TABLE IF NOT EXISTS user_mfa (
     enabled_date   TEXT,
     last_used_step INTEGER
 );
+
+-- ---------------------------------------------------------------- Sprint II: Incomplete Workflow Alerts (Omar Obeid)
+-- When each response action entered the Pending state. Filled by a trigger, so the Sprint I
+-- response_actions table and its INSERT code stay unchanged. The INSERT OR IGNORE backfills older rows.
+CREATE TABLE IF NOT EXISTS response_action_tracking (
+    action_id     INTEGER PRIMARY KEY REFERENCES response_actions(action_id) ON DELETE CASCADE,
+    pending_since TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TRIGGER IF NOT EXISTS trg_response_action_pending_since AFTER INSERT ON response_actions
+BEGIN
+    INSERT OR IGNORE INTO response_action_tracking (action_id) VALUES (NEW.action_id);
+END;
+INSERT OR IGNORE INTO response_action_tracking (action_id) SELECT action_id FROM response_actions;
+
+-- One alert per overdue action: UNIQUE (action_id) is what stops duplicate alerts, even when two scans
+-- run at the same time.
+CREATE TABLE IF NOT EXISTS workflow_alerts (
+    alert_id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    action_id       INTEGER NOT NULL UNIQUE REFERENCES response_actions(action_id) ON DELETE CASCADE,
+    playbook_id     INTEGER NOT NULL REFERENCES playbooks(playbook_id) ON DELETE CASCADE,
+    user_id         INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    notification_id INTEGER REFERENCES notifications(notification_id) ON DELETE SET NULL,
+    pending_since   TEXT NOT NULL,
+    threshold_minutes INTEGER NOT NULL,
+    alerted_date    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- ---------------------------------------------------------------- Sprint II: Third-Party Notification Provider (Omar Obeid)
+-- Delivery status of every external (email) alert sent through the provider.
+CREATE TABLE IF NOT EXISTS notification_deliveries (
+    delivery_id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    notification_id     INTEGER REFERENCES notifications(notification_id) ON DELETE SET NULL,
+    vulnerability_id    INTEGER REFERENCES vulnerabilities(vulnerability_id) ON DELETE SET NULL,
+    channel             TEXT NOT NULL CHECK (channel IN ('email', 'sms')),
+    recipient           TEXT NOT NULL,
+    subject             TEXT NOT NULL,
+    body                TEXT NOT NULL,
+    provider            TEXT NOT NULL,
+    status              TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'Sent', 'Failed', 'Skipped')),
+    attempts            INTEGER NOT NULL DEFAULT 0,
+    provider_message_id TEXT,
+    last_error          TEXT,
+    created_date        TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_date        TEXT NOT NULL DEFAULT (datetime('now'))
+);

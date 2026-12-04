@@ -2,6 +2,7 @@
 # Omar Obeid
 from flask import Blueprint, g, request
 
+import notification_provider
 from common import (ADMIN, ANALYST, AUDITOR, REGULAR, ApiError, deny, get_json_body, require_roles, set_developer,
                     success, write_log)
 from models import Notification, NotificationRepository, UserRepository
@@ -12,6 +13,7 @@ DEVELOPER = "Omar Obeid"
 SERVICE = "Notification and Alert Management"
 CREATE_FIELDS = ["user_id", "title", "message", "notification_type", "severity_level"]
 SEE_ALL_ROLES = (ADMIN, AUDITOR)  # everyone else only sees their own notifications
+DELIVERY_STATUSES = ["Pending", "Sent", "Failed", "Skipped"]
 
 notifications_bp = Blueprint("notifications", __name__)
 set_developer(notifications_bp, DEVELOPER)
@@ -166,3 +168,55 @@ def delete_notification(notification_id):
               "Warning", SERVICE)
     return success(f"Notification {notification_id} deleted successfully",
                    {"deleted_notification_id": notification_id, "deleted_notification": notification.to_dict()})
+
+
+# ---------------------------------------------------------------- Sprint II: Third-Party Notification Provider (Omar Obeid)
+@notifications_bp.route("/notifications/provider", methods=["GET"])
+@require_roles(ADMIN, service=SERVICE)
+def get_provider_status():
+    return success("External notification provider configuration (credential shown as fingerprint only)",
+                   notification_provider.public_status())
+
+
+@notifications_bp.route("/notifications/deliveries", methods=["GET"])
+@require_roles(ADMIN, AUDITOR, service=SERVICE)
+def list_deliveries():
+    reject_unknown_fields(request.args, ["status"])
+    errors = {}
+    check_choice(errors, request.args, "status", DELIVERY_STATUSES)
+    raise_if_errors(errors)
+    items = notification_provider.list_deliveries(request.args.get("status"))
+    counts = {s: sum(1 for d in items if d["status"] == s) for s in DELIVERY_STATUSES}
+    return success(f"{len(items)} external delivery record(s) found",
+                   {"count": len(items), "by_status": counts, "deliveries": items})
+
+
+@notifications_bp.route("/notifications/deliveries/<int:delivery_id>", methods=["GET"])
+@require_roles(ADMIN, AUDITOR, service=SERVICE)
+def get_delivery(delivery_id):
+    return success("Delivery record found", _get_delivery_or_404(delivery_id))
+
+
+@notifications_bp.route("/notifications/deliveries/<int:delivery_id>/retry", methods=["POST"])
+@require_roles(ADMIN, service=SERVICE)
+def retry_delivery(delivery_id):
+    delivery = _get_delivery_or_404(delivery_id)
+    if delivery["status"] == "Sent":
+        raise ApiError(f"Delivery {delivery_id} was already sent (provider message id "
+                       f"{delivery['provider_message_id']}); it is not sent twice", 409)
+    result = notification_provider.deliver(delivery_id, g.current_user["user_id"])
+    if result["status"] == "Skipped":
+        raise ApiError("External provider is disabled; set NOTIFY_PROVIDER_URL to deliver alerts", 503,
+                       {"delivery": result})
+    if result["status"] == "Failed":
+        # the dependency this endpoint exists to call is down: 503 tells the client to retry later
+        raise ApiError(f"External notification provider unavailable: {result['last_error']}", 503,
+                       {"delivery": result})
+    return success(f"Delivery {delivery_id} sent after {result['attempts']} total attempt(s)", result)
+
+
+def _get_delivery_or_404(delivery_id):
+    delivery = notification_provider.get_delivery(delivery_id)
+    if delivery is None:
+        raise ApiError(f"Delivery record with id {delivery_id} not found", 404)
+    return delivery

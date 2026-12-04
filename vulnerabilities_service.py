@@ -4,6 +4,7 @@ from datetime import datetime
 
 from flask import Blueprint, g, request
 
+import notification_provider
 from common import (ADMIN, ANALYST, AUDITOR, ApiError, get_json_body, require_roles, set_developer, success,
                     write_log)
 from models import AssetRepository, Vulnerability, VulnerabilityRepository
@@ -50,6 +51,18 @@ def _log_severity(vulnerability_severity):
     return "Warning" if vulnerability_severity in ("High", "Critical") else "Information"
 
 
+def _external_alert(vulnerability, asset, notification):
+    """Sprint II (Enhancement 2): email the asset owner through the third-party provider. A provider outage
+    never fails the vulnerability request; the delivery is recorded as Failed and can be retried."""
+    delivery = notification_provider.alert_critical_vulnerability(
+        vulnerability, asset, notification.notification_id if notification else None, g.current_user["user_id"])
+    if delivery is None:
+        return None
+    return {"delivery_id": delivery["delivery_id"], "status": delivery["status"], "attempts": delivery["attempts"],
+            "recipient": notification_provider.mask_email(delivery["recipient"]),
+            "provider_message_id": delivery["provider_message_id"], "error": delivery["last_error"]}
+
+
 # ---------------------------------------------------------------- 1. Create Vulnerability Record (Omar Obeid)
 @vulnerabilities_bp.route("/vulnerabilities", methods=["POST"])
 @require_roles(ADMIN, service=SERVICE)
@@ -92,11 +105,17 @@ def create_vulnerability():
               f"Vulnerability {vulnerability.vulnerability_id} {cve} (CVSS {vulnerability.cvss_score}, "
               f"{vulnerability.severity_level}) recorded on asset {asset.asset_id} '{asset.asset_name}'",
               _log_severity(vulnerability.severity_level), SERVICE)
+    notification = None
     if vulnerability.severity_level in ("High", "Critical"):
-        send_notification(asset.owner_id, f"{vulnerability.severity_level} vulnerability on {asset.asset_name}",
-                          f"{cve} '{vulnerability.title}' (CVSS {vulnerability.cvss_score}) was found on your "
-                          f"asset '{asset.asset_name}'", "Vulnerability Alert", vulnerability.severity_level)
-    return success("Vulnerability record created successfully", _present(vulnerability), 201)
+        notification = send_notification(asset.owner_id,
+                                         f"{vulnerability.severity_level} vulnerability on {asset.asset_name}",
+                                         f"{cve} '{vulnerability.title}' (CVSS {vulnerability.cvss_score}) was found "
+                                         f"on your asset '{asset.asset_name}'", "Vulnerability Alert",
+                                         vulnerability.severity_level)
+    data = _present(vulnerability)
+    if vulnerability.severity_level == "Critical":  # Sprint II: also email the owner through the provider
+        data["external_alert"] = _external_alert(vulnerability, asset, notification)
+    return success("Vulnerability record created successfully", data, 201)
 
 
 # ---------------------------------------------------------------- 2. Retrieve All Vulnerabilities (Omar Obeid)
@@ -212,7 +231,10 @@ def update_vulnerability(vulnerability_id):
               _log_severity(after.severity_level), SERVICE)
     message = (f"Vulnerability status updated from '{before.status}' to '{after.status}'"
                if before.status != after.status else "Vulnerability updated successfully")
-    return success(message, {"before": _present(before), "after": _present(after)})
+    data = {"before": _present(before), "after": _present(after)}
+    if after.severity_level == "Critical" and before.severity_level != "Critical":  # raised to Critical (Sprint II)
+        data["external_alert"] = _external_alert(after, assets.get_by_id(after.affected_asset_id), None)
+    return success(message, data)
 
 
 # ---------------------------------------------------------------- 6. Delete Vulnerability (Omar Obeid)
