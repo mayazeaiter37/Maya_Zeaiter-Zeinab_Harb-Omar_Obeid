@@ -1,0 +1,7 @@
+Before/after comparison - Security Playbook and Response Automation
+Metric                                Before       After    Change
+Median wall time (ms)                 555.14      204.59    -63.1%
+cProfile function calls              1227377      648692    -47.1%
+cProfile total time (ms)              794.51      347.27    -56.3%
+Peak Python allocations (MiB)           0.79        1.23    +55.7%
+Peak process RSS (MiB)                 43.92       54.45    +24.0%

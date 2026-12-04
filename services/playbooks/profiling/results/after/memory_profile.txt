@@ -1,0 +1,44 @@
+Filename: /Users/omarobeid/eece435/Maya_Zeaiter-Zeinab_Harb-Omar_Obeid/playbooks_service.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   107     51.8 MiB     15.9 MiB         300   @playbooks_bp.route("/playbooks/<int:playbook_id>", methods=["GET"])
+   108                                         @require_roles(ADMIN, ANALYST, AUDITOR, service=SERVICE)
+   109                                         def get_playbook(playbook_id):
+   110     51.8 MiB  15507.8 MiB         300       return success("Playbook found", _get_playbook_or_404(playbook_id).to_dict())
+
+
+Filename: /Users/omarobeid/eece435/Maya_Zeaiter-Zeinab_Harb-Omar_Obeid/playbooks_service.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+    95     51.8 MiB     51.7 MiB           5   @playbooks_bp.route("/playbooks", methods=["GET"])
+    96                                         @require_roles(ADMIN, ANALYST, AUDITOR, service=SERVICE)
+    97                                         def get_all_playbooks():
+    98     51.8 MiB      0.0 MiB           5       summaries = []
+    99     51.8 MiB    259.0 MiB        1505       for playbook in playbooks.get_all():
+   100     51.8 MiB      0.0 MiB        1500           data = playbook.to_dict()
+   101     51.8 MiB      0.0 MiB        1500           data.pop("actions")  # the list stays short; GET /playbooks/{id} shows the steps
+   102     51.8 MiB      0.0 MiB        1500           summaries.append(data)
+   103     51.8 MiB      0.0 MiB           5       return success(f"{len(summaries)} playbook(s) found", {"count": len(summaries), "playbooks": summaries})
+
+
+Filename: /Users/omarobeid/eece435/Maya_Zeaiter-Zeinab_Harb-Omar_Obeid/models.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   565     51.8 MiB  15507.9 MiB         300       def get_by_id(self, record_id, with_actions=True):
+   566     51.8 MiB    -35.9 MiB         300           if not with_actions:
+   567                                                     return super().get_by_id(record_id)
+   568     51.8 MiB    -36.0 MiB         300           found = self._with_actions(" WHERE p.playbook_id = ?", (record_id,))
+   569     51.8 MiB    -36.0 MiB         300           return found[0] if found else None
+
+
+Filename: /Users/omarobeid/eece435/Maya_Zeaiter-Zeinab_Harb-Omar_Obeid/models.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   571     51.8 MiB    259.0 MiB           5       def get_all(self):
+   572     51.8 MiB      0.0 MiB           5           return self._with_actions()
+
+

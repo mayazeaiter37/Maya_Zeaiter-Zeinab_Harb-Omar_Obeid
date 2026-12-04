@@ -1,0 +1,59 @@
+         706970 function calls (705750 primitive calls) in 0.376 seconds
+
+   Ordered by: cumulative time
+   List reduced from 377 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.376    0.376 profiling_support.py:77(<lambda>)
+        1    0.000    0.000    0.376    0.376 profile_service.py:39(workload)
+      140    0.000    0.000    0.376    0.003 test.py:1163(get)
+      140    0.000    0.000    0.376    0.003 testing.py:204(open)
+      140    0.000    0.000    0.362    0.003 test.py:1062(open)
+      140    0.000    0.000    0.360    0.003 test.py:984(run_wsgi_app)
+      140    0.000    0.000    0.348    0.002 test.py:1230(run_wsgi_app)
+      140    0.000    0.000    0.346    0.002 app.py:1529(__call__)
+      140    0.000    0.000    0.346    0.002 app.py:1479(wsgi_app)
+      140    0.000    0.000    0.329    0.002 app.py:904(full_dispatch_request)
+      140    0.000    0.000    0.318    0.002 app.py:879(dispatch_request)
+      140    0.002    0.000    0.317    0.002 common.py:130(wrapper)
+       40    0.004    0.000    0.184    0.005 notifications_service.py:108(search_notifications)
+      240    0.001    0.000    0.155    0.001 models.py:119(_query)
+       40    0.025    0.001    0.115    0.003 models.py:491(filter)
+      240    0.098    0.000    0.098    0.000 {method 'fetchall' of 'sqlite3.Cursor' objects}
+      100    0.001    0.000    0.092    0.001 notifications_service.py:89(get_user_notifications)
+      100    0.000    0.000    0.068    0.001 models.py:487(for_user)
+      760    0.053    0.000    0.053    0.000 {method 'execute' of 'sqlite3.Connection' objects}
+    20000    0.003    0.000    0.039    0.000 notifications_service.py:46(_present)
+      140    0.001    0.000    0.039    0.000 common.py:101(_load_user_from_token)
+    20500    0.003    0.000    0.037    0.000 models.py:391(to_dict)
+    20500    0.021    0.000    0.034    0.000 models.py:9(shallow_dict)
+      140    0.000    0.000    0.028    0.000 common.py:48(success)
+      140    0.000    0.000    0.028    0.000 __init__.py:138(jsonify)
+
+
+
+
+==== sorted by internal time (tottime) ====
+         706970 function calls (705750 primitive calls) in 0.376 seconds
+
+   Ordered by: internal time
+   List reduced from 377 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      240    0.098    0.000    0.098    0.000 {method 'fetchall' of 'sqlite3.Cursor' objects}
+      760    0.053    0.000    0.053    0.000 {method 'execute' of 'sqlite3.Connection' objects}
+       40    0.025    0.001    0.115    0.003 models.py:491(filter)
+      420    0.025    0.000    0.025    0.000 encoder.py:207(iterencode)
+    20500    0.021    0.000    0.034    0.000 models.py:9(shallow_dict)
+   200000    0.019    0.000    0.019    0.000 models.py:512(<genexpr>)
+      380    0.018    0.000    0.020    0.000 {built-in method _sqlite3.connect}
+   190640    0.012    0.000    0.012    0.000 {built-in method builtins.getattr}
+      380    0.011    0.000    0.011    0.000 {method 'close' of 'sqlite3.Connection' objects}
+       40    0.004    0.000    0.184    0.005 notifications_service.py:108(search_notifications)
+    20000    0.003    0.000    0.039    0.000 notifications_service.py:46(_present)
+    20500    0.003    0.000    0.037    0.000 models.py:391(to_dict)
+    29581    0.003    0.000    0.003    0.000 {built-in method builtins.isinstance}
+    27700    0.002    0.000    0.002    0.000 {method 'get' of 'dict' objects}
+      140    0.002    0.000    0.317    0.002 common.py:130(wrapper)
+
+

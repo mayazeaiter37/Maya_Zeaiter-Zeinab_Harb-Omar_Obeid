@@ -19,6 +19,14 @@ def shallow_dict(obj):
 _FIELD_NAMES = {}
 
 
+def _field_names(cls):
+    """Dataclass field names in declaration order (cached). (Omar Obeid)"""
+    names = _FIELD_NAMES.get(cls)
+    if names is None:
+        names = _FIELD_NAMES[cls] = tuple(f.name for f in fields(cls))
+    return names
+
+
 # ---------------------------------------------------------------- entities
 @dataclass
 class User:
@@ -359,7 +367,7 @@ class Vulnerability:
         return new_status == self.next_status()
 
     def to_dict(self):
-        return asdict(self)
+        return shallow_dict(self)  # Sprint II (Omar Obeid): no recursive deep copy
 
 
 @dataclass
@@ -381,7 +389,7 @@ class Notification:
     read_date: Optional[str]
 
     def to_dict(self):
-        return asdict(self)
+        return shallow_dict(self)  # Sprint II (Omar Obeid): no recursive deep copy
 
 
 @dataclass
@@ -406,7 +414,7 @@ class ResponseAction:
         return new_status == self.next_status()
 
     def to_dict(self):
-        return asdict(self)
+        return shallow_dict(self)  # Sprint II (Omar Obeid): no recursive deep copy
 
 
 @dataclass
@@ -430,7 +438,7 @@ class Playbook:
                 "percent_complete": round(100 * done / len(self.actions)) if self.actions else 0}
 
     def to_dict(self):
-        data = asdict(self)
+        data = shallow_dict(self)  # Sprint II: actions are converted once, below
         data["actions"] = [a.to_dict() for a in self.actions]
         data["progress"] = self.progress()
         return data
@@ -439,6 +447,28 @@ class Playbook:
 # ---------------------------------------------------------------- Services 7-9 repositories (Omar Obeid)
 class VulnerabilityRepository(BaseRepository):
     table, pk, entity = "vulnerabilities", "vulnerability_id", Vulnerability
+
+    def search_with_assets(self, exact=None, partial=None):
+        """Sprint II optimization (Omar Obeid): the filters AND the affected-asset summary in ONE SQL query.
+        Before, every listed vulnerability ran its own SELECT on assets (N+1: 35,000 extra queries in the
+        profiling workload). Returns [(Vulnerability, asset summary dict or None)]."""
+        clauses, params = [], []
+        for column, value in (exact or {}).items():
+            clauses.append(f"v.{column} = ?")
+            params.append(value)
+        for column, value in (partial or {}).items():
+            clauses.append(f"v.{column} LIKE ? COLLATE NOCASE")
+            params.append(f"%{value}%")
+        where = " WHERE " + " AND ".join(clauses) if clauses else ""
+        rows = self._query("SELECT v.*, a.asset_id AS a_asset_id, a.asset_name AS a_asset_name, "
+                           "a.ip_address AS a_ip_address, a.criticality_level AS a_criticality_level "
+                           f"FROM vulnerabilities v LEFT JOIN assets a ON a.asset_id = v.affected_asset_id{where} "
+                           "ORDER BY v.vulnerability_id", tuple(params))
+        names = _field_names(Vulnerability)
+        return [(Vulnerability(*(r[n] for n in names)),
+                 {"asset_id": r["a_asset_id"], "asset_name": r["a_asset_name"], "ip_address": r["a_ip_address"],
+                  "criticality_level": r["a_criticality_level"]} if r["a_asset_id"] is not None else None)
+                for r in rows]
 
     def find_duplicate(self, cve_identifier, asset_id):
         """The same CVE already recorded on the same asset, or None."""
@@ -459,22 +489,27 @@ class NotificationRepository(BaseRepository):
         return [self._to_entity(r) for r in rows]
 
     def filter(self, user_id=None, username=None, notification_type=None, severity=None, status=None):
-        """Combine any of the filters with AND; every value is a bound parameter."""
+        """Combine any of the filters with AND; every value is a bound parameter.
+        Sprint II optimization (Omar Obeid): returns [(Notification, username)] from ONE query that joins users,
+        instead of one SELECT on users per result (N+1: 20,000 extra queries in the profiling workload)."""
         clauses, params = [], []
         if user_id is not None:
-            clauses.append("user_id = ?")
+            clauses.append("n.user_id = ?")
             params.append(user_id)
         if username is not None:
-            clauses.append("user_id IN (SELECT user_id FROM users WHERE username = ? COLLATE NOCASE)")
+            clauses.append("u.username = ? COLLATE NOCASE")
             params.append(username)
         for column, value in (("notification_type", notification_type), ("severity_level", severity),
                               ("status", status)):
             if value is not None:
-                clauses.append(f"{column} = ?")
+                clauses.append(f"n.{column} = ?")
                 params.append(value)
         where = " WHERE " + " AND ".join(clauses) if clauses else ""
-        rows = self._query(f"SELECT * FROM notifications{where} ORDER BY notification_id DESC", tuple(params))
-        return [self._to_entity(r) for r in rows]
+        rows = self._query(f"SELECT n.*, u.username AS u_username FROM notifications n "
+                           f"LEFT JOIN users u ON u.user_id = n.user_id{where} ORDER BY n.notification_id DESC",
+                           tuple(params))
+        names = _field_names(Notification)
+        return [(Notification(*(r[n] for n in names)), r["u_username"]) for r in rows]
 
     def mark_read(self, notification_id):
         self._execute("UPDATE notifications SET status = 'Read', read_date = datetime('now') "
@@ -507,17 +542,34 @@ class PlaybookRepository(BaseRepository):
     def __init__(self):
         self.actions = ActionRepository()
 
+    def _with_actions(self, where="", params=()):
+        """Sprint II optimization (Omar Obeid): playbooks and their response actions from ONE LEFT JOIN query.
+        Before: 1 query for the playbook(s) + 1 query per playbook for its actions (GET /playbooks was N+1)."""
+        rows = self._query("SELECT p.*, ra.action_id AS ra_action_id, ra.action_description AS ra_action_description, "
+                           "ra.step_number AS ra_step_number, ra.status AS ra_status, "
+                           "ra.assigned_user_id AS ra_assigned_user_id, ra.completion_date AS ra_completion_date "
+                           f"FROM playbooks p LEFT JOIN response_actions ra ON ra.playbook_id = p.playbook_id{where} "
+                           "ORDER BY p.playbook_id, ra.step_number", params)
+        names = _field_names(Playbook)[:-1]  # every column except the "actions" list
+        playbooks = {}
+        for r in rows:
+            playbook = playbooks.get(r["playbook_id"])
+            if playbook is None:
+                playbook = playbooks[r["playbook_id"]] = Playbook(*(r[n] for n in names))
+            if r["ra_action_id"] is not None:
+                playbook.actions.append(ResponseAction(r["ra_action_id"], r["playbook_id"], r["ra_action_description"],
+                                                       r["ra_step_number"], r["ra_status"], r["ra_assigned_user_id"],
+                                                       r["ra_completion_date"]))
+        return list(playbooks.values())
+
     def get_by_id(self, record_id, with_actions=True):
-        playbook = super().get_by_id(record_id)
-        if playbook and with_actions:
-            playbook.actions = self.actions.for_playbook(record_id)
-        return playbook
+        if not with_actions:
+            return super().get_by_id(record_id)
+        found = self._with_actions(" WHERE p.playbook_id = ?", (record_id,))
+        return found[0] if found else None
 
     def get_all(self):
-        playbooks = super().get_all()
-        for playbook in playbooks:
-            playbook.actions = self.actions.for_playbook(playbook.playbook_id)
-        return playbooks
+        return self._with_actions()
 
     def find_by_name(self, name):
         rows = self._query("SELECT * FROM playbooks WHERE playbook_name = ? COLLATE NOCASE", (name,))

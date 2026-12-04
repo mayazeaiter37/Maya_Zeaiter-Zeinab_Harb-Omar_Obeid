@@ -38,12 +38,17 @@ def _check_severity_matches_score(errors, score, severity):
                                     f"expected '{expected}' (0-3.9 Low, 4-6.9 Medium, 7-8.9 High, 9-10 Critical)")
 
 
-def _present(vulnerability):
+_LOOK_UP = object()
+
+
+def _present(vulnerability, asset=_LOOK_UP):
+    """Lists pass the asset summary already joined by search_with_assets (Sprint II); single records look it up."""
     data = vulnerability.to_dict()
-    asset = assets.get_by_id(vulnerability.affected_asset_id)
-    data["affected_asset"] = ({"asset_id": asset.asset_id, "asset_name": asset.asset_name,
-                               "ip_address": asset.ip_address, "criticality_level": asset.criticality_level}
-                              if asset else None)
+    if asset is _LOOK_UP:
+        found = assets.get_by_id(vulnerability.affected_asset_id)
+        asset = ({"asset_id": found.asset_id, "asset_name": found.asset_name, "ip_address": found.ip_address,
+                  "criticality_level": found.criticality_level} if found else None)
+    data["affected_asset"] = asset
     return data
 
 
@@ -122,7 +127,7 @@ def create_vulnerability():
 @vulnerabilities_bp.route("/vulnerabilities", methods=["GET"])
 @require_roles(ADMIN, ANALYST, AUDITOR, service=SERVICE)
 def get_all_vulnerabilities():
-    all_vulnerabilities = [_present(v) for v in vulnerabilities.get_all()]
+    all_vulnerabilities = [_present(v, asset) for v, asset in vulnerabilities.search_with_assets()]
     return success(f"{len(all_vulnerabilities)} vulnerability record(s) found",
                    {"count": len(all_vulnerabilities), "vulnerabilities": all_vulnerabilities})
 
@@ -159,7 +164,7 @@ def search_vulnerabilities():
     if "asset" in request.args:
         exact["affected_asset_id"] = int(asset)
 
-    results = [_present(v) for v in vulnerabilities.search(exact, partial)]
+    results = [_present(v, asset) for v, asset in vulnerabilities.search_with_assets(exact, partial)]
     return success(f"{len(results)} vulnerability record(s) match the search",
                    {"criteria": dict(request.args), "count": len(results), "vulnerabilities": results})
 

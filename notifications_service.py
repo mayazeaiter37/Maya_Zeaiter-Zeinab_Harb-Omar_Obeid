@@ -40,10 +40,17 @@ def _check_owner(notification, message):
         deny(message, SERVICE)
 
 
-def _present(notification):
+_LOOK_UP = object()
+
+
+def _present(notification, username=_LOOK_UP):
+    """Search results pass the username joined by NotificationRepository.filter (Sprint II); single records
+    look it up."""
     data = notification.to_dict()
-    user = users.get_by_id(notification.user_id)
-    data["username"] = user.username if user else None
+    if username is _LOOK_UP:
+        user = users.get_by_id(notification.user_id)
+        username = user.username if user else None
+    data["username"] = username
     return data
 
 
@@ -126,8 +133,9 @@ def search_notifications():
             deny("Security Analysts can only search their own notifications", SERVICE)
         user_id, username = caller["user_id"], None
 
-    results = [_present(n) for n in notifications.filter(user_id, username, request.args.get("type"),
-                                                         request.args.get("severity"), request.args.get("status"))]
+    results = [_present(n, name) for n, name in notifications.filter(user_id, username, request.args.get("type"),
+                                                                     request.args.get("severity"),
+                                                                     request.args.get("status"))]
     return success(f"{len(results)} notification(s) match the search",
                    {"criteria": dict(request.args), "count": len(results), "notifications": results})
 

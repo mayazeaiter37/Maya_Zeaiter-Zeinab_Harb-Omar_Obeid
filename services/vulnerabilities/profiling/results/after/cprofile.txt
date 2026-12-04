@@ -1,0 +1,59 @@
+         1052800 function calls (1052445 primitive calls) in 0.417 seconds
+
+   Ordered by: cumulative time
+   List reduced from 356 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.417    0.417 profiling_support.py:77(<lambda>)
+        1    0.000    0.000    0.417    0.417 profile_service.py:40(workload)
+       45    0.000    0.000    0.417    0.009 test.py:1163(get)
+       45    0.000    0.000    0.417    0.009 testing.py:204(open)
+       45    0.000    0.000    0.413    0.009 test.py:1062(open)
+       45    0.000    0.000    0.412    0.009 test.py:984(run_wsgi_app)
+       45    0.000    0.000    0.408    0.009 test.py:1230(run_wsgi_app)
+       45    0.000    0.000    0.408    0.009 app.py:1529(__call__)
+       45    0.000    0.000    0.407    0.009 app.py:1479(wsgi_app)
+       45    0.000    0.000    0.402    0.009 app.py:904(full_dispatch_request)
+       45    0.000    0.000    0.398    0.009 app.py:879(dispatch_request)
+       45    0.004    0.000    0.398    0.009 common.py:130(wrapper)
+        5    0.005    0.001    0.256    0.051 vulnerabilities_service.py:127(get_all_vulnerabilities)
+       45    0.073    0.002    0.219    0.005 models.py:451(search_with_assets)
+       40    0.002    0.000    0.123    0.003 vulnerabilities_service.py:136(search_vulnerabilities)
+       45    0.003    0.000    0.098    0.002 models.py:119(_query)
+       45    0.085    0.002    0.085    0.002 {method 'fetchall' of 'sqlite3.Cursor' objects}
+    35000    0.005    0.000    0.081    0.000 vulnerabilities_service.py:44(_present)
+    35000    0.005    0.000    0.075    0.000 models.py:369(to_dict)
+       45    0.000    0.000    0.071    0.002 common.py:48(success)
+       45    0.000    0.000    0.071    0.002 __init__.py:138(jsonify)
+       45    0.001    0.000    0.071    0.002 provider.py:189(response)
+    35000    0.045    0.000    0.070    0.000 models.py:9(shallow_dict)
+      135    0.000    0.000    0.069    0.001 __init__.py:185(dumps)
+       90    0.000    0.000    0.069    0.001 provider.py:166(dumps)
+
+
+
+
+==== sorted by internal time (tottime) ====
+         1052800 function calls (1052445 primitive calls) in 0.417 seconds
+
+   Ordered by: internal time
+   List reduced from 356 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       45    0.085    0.002    0.085    0.002 {method 'fetchall' of 'sqlite3.Cursor' objects}
+       45    0.073    0.002    0.219    0.005 models.py:451(search_with_assets)
+      135    0.069    0.001    0.069    0.001 encoder.py:207(iterencode)
+    35000    0.045    0.000    0.070    0.000 models.py:9(shallow_dict)
+   420000    0.044    0.000    0.044    0.000 models.py:468(<genexpr>)
+   387135    0.023    0.000    0.023    0.000 {built-in method builtins.getattr}
+      180    0.012    0.000    0.012    0.000 {method 'execute' of 'sqlite3.Connection' objects}
+    35000    0.005    0.000    0.081    0.000 vulnerabilities_service.py:44(_present)
+       90    0.005    0.000    0.006    0.000 {built-in method _sqlite3.connect}
+    35000    0.005    0.000    0.075    0.000 models.py:369(to_dict)
+        5    0.005    0.001    0.256    0.051 vulnerabilities_service.py:127(get_all_vulnerabilities)
+       45    0.004    0.000    0.398    0.009 common.py:130(wrapper)
+    35000    0.003    0.000    0.003    0.000 <string>:2(__init__)
+       90    0.003    0.000    0.003    0.000 {method 'close' of 'sqlite3.Connection' objects}
+    37765    0.003    0.000    0.003    0.000 {method 'get' of 'dict' objects}
+
+

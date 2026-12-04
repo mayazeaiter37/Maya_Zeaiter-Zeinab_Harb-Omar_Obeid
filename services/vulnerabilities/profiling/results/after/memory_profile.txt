@@ -1,0 +1,67 @@
+Filename: /Users/omarobeid/eece435/Maya_Zeaiter-Zeinab_Harb-Omar_Obeid/vulnerabilities_service.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   136    108.5 MiB   -637.3 MiB          40   @vulnerabilities_bp.route("/vulnerabilities/search", methods=["GET"])
+   137                                         @require_roles(ADMIN, ANALYST, AUDITOR, service=SERVICE)
+   138                                         def search_vulnerabilities():
+   139    108.5 MiB   -745.9 MiB          40       allowed = ["cve", "severity", "asset", "status"]
+   140    108.5 MiB   -745.9 MiB          40       unknown = sorted(set(request.args) - set(allowed))
+   141    108.5 MiB   -745.9 MiB          40       if unknown:
+   142                                                 raise ApiError("Unknown search parameters", 400,
+   143                                                                {p: f"Allowed parameters: {', '.join(allowed)}" for p in unknown})
+   144    108.5 MiB   -745.9 MiB          40       if not request.args:
+   145                                                 raise ApiError(f"Provide at least one search parameter: {', '.join(allowed)}", 400)
+   146                                         
+   147    108.5 MiB   -745.9 MiB          40       errors = {}
+   148    108.5 MiB   -745.9 MiB          40       check_choice(errors, request.args, "severity", Vulnerability.SEVERITIES)
+   149    108.5 MiB   -745.9 MiB          40       check_choice(errors, request.args, "status", Vulnerability.STATUS_FLOW)
+   150    108.5 MiB   -745.9 MiB          40       if "cve" in request.args and not request.args["cve"].strip():
+   151                                                 errors["cve"] = "Cannot be empty"
+   152    108.5 MiB   -745.9 MiB          40       asset = request.args.get("asset", "").strip()
+   153    108.5 MiB   -745.9 MiB          40       if "asset" in request.args and not (asset.isdigit() and int(asset) > 0):
+   154                                                 errors["asset"] = "Must be a positive asset id"
+   155    108.5 MiB   -745.9 MiB          40       raise_if_errors(errors)
+   156                                         
+   157    108.5 MiB   -745.9 MiB          40       exact, partial = {}, {}
+   158    108.5 MiB   -745.9 MiB          40       if "cve" in request.args:
+   159                                                 partial["cve_identifier"] = request.args["cve"].strip()
+   160    108.5 MiB   -745.9 MiB          40       if "severity" in request.args:
+   161    108.5 MiB   -745.9 MiB          40           exact["severity_level"] = request.args["severity"]
+   162    108.5 MiB   -745.9 MiB          40       if "status" in request.args:
+   163    108.5 MiB   -745.9 MiB          40           exact["status"] = request.args["status"]
+   164    108.5 MiB   -745.9 MiB          40       if "asset" in request.args:
+   165                                                 exact["affected_asset_id"] = int(asset)
+   166                                         
+   167    108.5 MiB 898097.9 MiB       10040       results = [_present(v, asset) for v, asset in vulnerabilities.search_with_assets(exact, partial)]
+   168    108.5 MiB  -1520.4 MiB          80       return success(f"{len(results)} vulnerability record(s) match the search",
+   169    108.5 MiB   -745.9 MiB          40                      {"criteria": dict(request.args), "count": len(results), "vulnerabilities": results})
+
+
+Filename: /Users/omarobeid/eece435/Maya_Zeaiter-Zeinab_Harb-Omar_Obeid/vulnerabilities_service.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   127    125.1 MiB     94.8 MiB           5   @vulnerabilities_bp.route("/vulnerabilities", methods=["GET"])
+   128                                         @require_roles(ADMIN, ANALYST, AUDITOR, service=SERVICE)
+   129                                         def get_all_vulnerabilities():
+   130    125.3 MiB 2957571.4 MiB       25005       all_vulnerabilities = [_present(v, asset) for v, asset in vulnerabilities.search_with_assets()]
+   131    126.0 MiB    -84.1 MiB          10       return success(f"{len(all_vulnerabilities)} vulnerability record(s) found",
+   132    123.6 MiB    -54.3 MiB           5                      {"count": len(all_vulnerabilities), "vulnerabilities": all_vulnerabilities})
+
+
+Filename: /Users/omarobeid/eece435/Maya_Zeaiter-Zeinab_Harb-Omar_Obeid/vulnerabilities_service.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+    44    125.3 MiB 3856487.5 MiB       35000   def _present(vulnerability, asset=_LOOK_UP):
+    45                                             """Lists pass the asset summary already joined by search_with_assets (Sprint II); single records look it up."""
+    46    125.3 MiB -518872.1 MiB       35000       data = vulnerability.to_dict()
+    47    125.3 MiB -518872.8 MiB       35000       if asset is _LOOK_UP:
+    48                                                 found = assets.get_by_id(vulnerability.affected_asset_id)
+    49                                                 asset = ({"asset_id": found.asset_id, "asset_name": found.asset_name, "ip_address": found.ip_address,
+    50                                                           "criticality_level": found.criticality_level} if found else None)
+    51    125.3 MiB -518877.8 MiB       35000       data["affected_asset"] = asset
+    52    125.3 MiB -518888.5 MiB       35000       return data
+
+

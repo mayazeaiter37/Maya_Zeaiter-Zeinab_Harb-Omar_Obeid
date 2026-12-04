@@ -1,0 +1,7 @@
+Before/after comparison - Vulnerability Management
+Metric                                Before       After    Change
+Median wall time (ms)                6460.22      283.74    -95.6%
+cProfile function calls              2522700     1052800    -58.3%
+cProfile total time (ms)             6752.16      417.31    -93.8%
+Peak Python allocations (MiB)          11.58       11.77     +1.6%
+Peak process RSS (MiB)                 67.52      140.05   +107.4%

@@ -1,0 +1,7 @@
+Before/after comparison - Notification and Alert Management
+Metric                                Before       After    Change
+Median wall time (ms)                3689.07      258.26    -93.0%
+cProfile function calls              1519390      706970    -53.5%
+cProfile total time (ms)              4048.4      376.32    -90.7%
+Peak Python allocations (MiB)           0.99        0.99     +0.0%
+Peak process RSS (MiB)                 41.53       54.47    +31.2%

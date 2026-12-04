@@ -1,0 +1,29 @@
+{
+  "service": "Security Playbook and Response Automation",
+  "label": "after",
+  "environment": {
+    "python": "3.14.7",
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "processor": "arm"
+  },
+  "workload": {
+    "users": 2000,
+    "assets": 1000,
+    "incidents": 5000,
+    "description": "5 x GET /playbooks (300 playbooks) + 300 x GET /playbooks/<id> (6 actions each), as admin"
+  },
+  "wall_time_ms": {
+    "median": 204.59,
+    "min": 202.22,
+    "max": 217.25,
+    "runs": 5
+  },
+  "cprofile": {
+    "function_calls": 648692,
+    "total_time_ms": 347.27
+  },
+  "memory": {
+    "peak_rss_mib": 54.45,
+    "peak_python_alloc_mib": 1.23
+  }
+}
