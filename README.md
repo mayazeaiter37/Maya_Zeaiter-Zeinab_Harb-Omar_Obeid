@@ -378,3 +378,74 @@ Notifications are also created automatically by other services:
 **DELETE /playbooks/{id}** → `200 { deleted_playbook_id, deleted_actions, deleted_playbook }`. Its response actions are removed by `ON DELETE CASCADE`. → `403` · `404`.
 
 Playbook and action changes write `PLAYBOOK_CREATED`, `PLAYBOOK_DELETED`, `RESPONSE_ACTION_ADDED` and `RESPONSE_ACTION_STATUS_CHANGED` audit logs. Notification changes write `NOTIFICATION_CREATED`, `NOTIFICATION_READ` and `NOTIFICATION_DELETED`. Permission violations in all three services are logged as `UNAUTHORIZED_ACCESS`.
+
+---
+
+# Sprint II — Professional Engineering Enhancements
+
+Sprint I behaviour is unchanged: `python app.py` still serves every route on port 5050 and the Sprint I tests still pass (`python -m pytest tests`). Sprint II adds per-service builds, tests, containers, profiling, consistent status codes and enhancements.
+
+## Shared setup (Maya Zeaiter) — used by all nine services
+
+| File | Purpose |
+|---|---|
+| `config.py` | Secure configuration: settings come from environment variables, `NAME_FILE` secret files (Docker secrets) or git-ignored `.env` files. `APP_ENV` = `development` / `testing` / `production`. Production refuses to start without a strong `SECRET_KEY`. `python config.py --check` prints the active configuration with secrets masked as fingerprints. |
+| `service_factory.py` | `create_service_app(name, [blueprints], developer)` builds a Flask app for one service with config, error handlers and rate-limit headers. `app.py` uses it for all nine blueprints. |
+| `common.py` | Adds `register_error_handlers(app)` (400/401/403/404/405/409/429/500/503 JSON bodies), signing-key rotation, `check_mfa` / `require_mfa`. |
+| `rate_limit.py` | `@rate_limit("CONFIG_KEY", key_func)` sliding-window limiter (HTTP 429 + `Retry-After`). |
+| `testing_support.py` | Pytest fixtures: seeded template DB in a temp folder, fresh copy per test (`db_path`, `db`), `Api(app)` client that mints role tokens. Tests never touch `security_system.db`. |
+| `profiling_support.py` | Repeatable profiling workload (2,000 users / 1,000 assets / 5,000 incidents) and cProfile, line_profiler, memory_profiler and before/after comparison. |
+| `docker-compose.yml` | Network `secnet`, volume `secir-data` (SQLite file), secret `secret_key`, one-shot `db-init` seeding job. |
+| `scripts/rotate_secret.py` | Signing-key creation, rotation and retirement (prints fingerprints only). |
+| `requirements.txt` / `requirements-dev.txt` | Pinned runtime / tool dependencies. |
+
+### HTTP status codes (all services)
+
+| Code | When |
+|---|---|
+| 400 | Missing/unknown fields, invalid values, malformed JSON, invalid status transition |
+| 401 | No token, invalid/expired token, wrong password or MFA code (`WWW-Authenticate: Bearer`) |
+| 403 | Role not allowed, not the owner of the record, suspended account, admin operation without MFA |
+| 404 | Record (or referenced record) does not exist |
+| 409 | Duplicate value, record still referenced, closed incident |
+| 429 | Rate limit exceeded (`Retry-After`, `X-RateLimit-*`) |
+| 500 | Unexpected error: generic message + `error_id`; details only in the server log |
+| 503 | Database cannot be opened / is locked (`Retry-After: 30`) |
+
+`ENABLE_FAULT_INJECTION=true` (never in production) lets a request send `X-Fault-Inject: 500` or `503` to demonstrate the last two.
+
+## Running one service (Services 1–3, Maya Zeaiter)
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
+cp .env.example .env                  # fill in SEED_PASSWORD_* values
+python scripts/rotate_secret.py --init
+cd services/users                     # or services/assets, services/incidents
+make help                             # install build test coverage profile run package docker-*
+make test
+make build                            # PyBuilder: stage sources, deps, pytest, sdist + wheel
+make profile                          # writes profiling/results/after/
+make run                              # http://127.0.0.1:5101 (assets 5102, incidents 5103)
+```
+
+Docker (from the project root): `docker compose up -d --build` → users `5101`, assets `5102`, incidents `5103`.
+
+### Enhancements (Maya Zeaiter)
+
+1. **Multi-Factor Authentication (Service 1)** — TOTP (RFC 6238). `POST /users/mfa/setup` → secret + `otpauth://` URI; `POST /users/mfa/verify {code}` enables it; then `POST /users/login` returns `{mfa_required, mfa_token}` and `POST /users/login/mfa {mfa_token, code}` returns the access token with `mfa_verified: true`. Codes are single-use (replay rejected). `GET /users/mfa/status`, `POST /users/mfa/disable {code}`. Enforced for Security Administrators on `DELETE /users/{id}`, role/account-status changes and `DELETE /assets/{id}` (`MFA_ENFORCE_ADMIN`).
+2. **Rate limiting (Services 1 and 3)** — `POST /users/login` 5/60 s per IP + username, `POST /users/register` 5/60 s per IP, MFA endpoints 5/60 s per IP each, `POST /incidents` 10/60 s per user. All configurable through environment variables.
+3. **Secure configuration management (all services)** — see `config.py`, `.env.example`, `docker-compose.yml` secrets and `scripts/rotate_secret.py` (rotate → both keys valid → `--finish` → old tokens rejected).
+
+Postman: `postman/Maya_Zeaiter_Sprint2.postman_collection.json` (run folder 0 first).
+
+## Adding your own services (Zeinab Harb, Omar Obeid)
+
+Copy `services/users/` to `services/<name>/` and change:
+1. `service_app.py` — import your blueprint, `SERVICE_NAME`, and `developer="<your name>"`.
+2. `build.py` — `SERVICE_MODULE`, `name`, `summary`, `authors`, and add any extra shared modules your service imports to `SHARED_MODULES`.
+3. `Makefile` — `SERVICE`, `PORT` (Zeinab 5104–5106, Omar 5107–5109), `--cov=` module.
+4. `Dockerfile` — the `COPY` line (your service module instead of `users_service.py`, drop `seed.py`) and `services/<name>/service_app.py`.
+5. `tests/conftest.py` — unchanged; write `tests/test_<name>_service.py` using the `db_path` fixture and `Api(create_app())`.
+6. `profiling/profile_service.py` — your workload and line-profile targets.
+7. `docker-compose.yml` — copy the `users-service` block under your name with your port.
+Your blueprints already call `set_developer(...)`, so every response (including errors) shows your name.
