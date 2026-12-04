@@ -1,0 +1,110 @@
+# Docker Compose - Security Incident Detection and Response backend (Sprint II)
+# Shared skeleton and Services 1-3: Maya Zeaiter
+#
+# First time:   python scripts/rotate_secret.py --init     (creates secrets/secret_key.txt, git-ignored)
+#               cp .env.example .env                        (then fill in the SEED_PASSWORD_* values)
+# Start:        docker compose up -d --build
+#
+# All services share:
+#   - network  secnet     : containers reach each other by service name (e.g. http://users-service:5000)
+#   - volume   secir-data : the SQLite database lives here, so it survives container removal
+#   - secret   secret_key : the token signing key, mounted read-only at /run/secrets/secret_key
+# Host ports: Maya 5101-5103, Zeinab 5104-5106, Omar 5107-5109 (every container listens on 5000 inside).
+name: secir
+
+x-service-env: &service-env
+  APP_ENV: production
+  SECURITY_DB_PATH: /data/security_system.db
+  SECRET_KEY_FILE: /run/secrets/secret_key
+  SECRET_KEY_PREVIOUS_FILE: /run/secrets/secret_key_previous
+  TOKEN_MAX_AGE_SECONDS: ${TOKEN_MAX_AGE_SECONDS:-28800}
+  RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+  LOGIN_RATE_LIMIT: ${LOGIN_RATE_LIMIT:-5/60}
+  REGISTER_RATE_LIMIT: ${REGISTER_RATE_LIMIT:-5/60}
+  MFA_RATE_LIMIT: ${MFA_RATE_LIMIT:-5/60}
+  INCIDENT_CREATE_RATE_LIMIT: ${INCIDENT_CREATE_RATE_LIMIT:-10/60}
+  MFA_ISSUER: ${MFA_ISSUER:-SecurityIR-Backend}
+  MFA_ENFORCE_ADMIN: ${MFA_ENFORCE_ADMIN:-true}
+
+x-service-common: &service-common
+  restart: unless-stopped
+  networks: [secnet]
+  volumes:
+    - secir-data:/data
+  secrets: [secret_key, secret_key_previous]
+  depends_on:
+    db-init:
+      condition: service_completed_successfully
+
+services:
+  # One-shot job: creates the tables and seeds the sample data if the database is empty, then exits.
+  db-init:
+    image: secir/users-service:2.0.0
+    build:
+      context: .
+      dockerfile: services/users/Dockerfile
+    command: ["python", "seed.py"]
+    environment:
+      <<: *service-env
+      SEED_PASSWORD_ADMIN_MAYA: ${SEED_PASSWORD_ADMIN_MAYA:?set SEED_PASSWORD_ADMIN_MAYA in .env}
+      SEED_PASSWORD_ANALYST_KARIM: ${SEED_PASSWORD_ANALYST_KARIM:?set SEED_PASSWORD_ANALYST_KARIM in .env}
+      SEED_PASSWORD_ANALYST_LINA: ${SEED_PASSWORD_ANALYST_LINA:?set SEED_PASSWORD_ANALYST_LINA in .env}
+      SEED_PASSWORD_USER_RAMI: ${SEED_PASSWORD_USER_RAMI:?set SEED_PASSWORD_USER_RAMI in .env}
+      SEED_PASSWORD_AUDITOR_SARA: ${SEED_PASSWORD_AUDITOR_SARA:?set SEED_PASSWORD_AUDITOR_SARA in .env}
+      SEED_PASSWORD_USER_SUSPENDED: ${SEED_PASSWORD_USER_SUSPENDED:?set SEED_PASSWORD_USER_SUSPENDED in .env}
+    volumes:
+      - secir-data:/data
+    secrets: [secret_key, secret_key_previous]
+    networks: [secnet]
+    restart: "no"
+
+  # ---------------------------------------------------------------- Maya Zeaiter (Services 1-3)
+  users-service:
+    <<: *service-common
+    image: secir/users-service:2.0.0
+    build:
+      context: .
+      dockerfile: services/users/Dockerfile
+    container_name: secir-users
+    environment: *service-env
+    ports: ["5101:5000"]
+
+  assets-service:
+    <<: *service-common
+    image: secir/assets-service:2.0.0
+    build:
+      context: .
+      dockerfile: services/assets/Dockerfile
+    container_name: secir-assets
+    environment: *service-env
+    ports: ["5102:5000"]
+
+  incidents-service:
+    <<: *service-common
+    image: secir/incidents-service:2.0.0
+    build:
+      context: .
+      dockerfile: services/incidents/Dockerfile
+    container_name: secir-incidents
+    environment: *service-env
+    ports: ["5103:5000"]
+
+  # ---------------------------------------------------------------- Zeinab Harb (Services 4-6)
+  # Copy the block above for threats-service (5104), logs-service (5105), reports-service (5106),
+  # with dockerfile: services/<name>/Dockerfile
+
+  # ---------------------------------------------------------------- Omar Obeid (Services 7-9)
+  # vulnerabilities-service (5107), notifications-service (5108), playbooks-service (5109)
+
+networks:
+  secnet:
+    driver: bridge
+
+volumes:
+  secir-data:
+
+secrets:
+  secret_key:
+    file: ./secrets/secret_key.txt
+  secret_key_previous:
+    file: ./secrets/secret_key_previous.txt

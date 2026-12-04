@@ -1,0 +1,16 @@
+.git
+.venv
+.env
+.env.*
+secrets
+*.db
+__pycache__
+*.pyc
+.pytest_cache
+.coverage
+htmlcov
+evidence
+postman
+services/*/target
+services/*/src
+services/*/dist
