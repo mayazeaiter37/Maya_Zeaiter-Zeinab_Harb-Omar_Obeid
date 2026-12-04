@@ -1,0 +1,25 @@
+Filename: /repo/reports_service.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   221    44.57 MiB    44.57 MiB           1   def _activity_data(q):
+   222    44.57 MiB     0.00 MiB           1       successful = q.count("logs", "action_performed = 'LOGIN_SUCCESS'")
+   223    44.57 MiB     0.00 MiB           1       failed = q.count("logs", "action_performed = 'LOGIN_FAILED'")
+   224    44.57 MiB     0.00 MiB           1       return {
+   225    44.57 MiB     0.00 MiB           1           "total_user_activities": q.count("logs"),
+   226    44.57 MiB     0.00 MiB           1           "login_attempts": successful + failed,
+   227    44.57 MiB     0.00 MiB           1           "successful_logins": successful,
+   228    44.57 MiB     0.00 MiB           1           "failed_login_attempts": failed,
+   229    44.57 MiB     0.00 MiB           1           "unauthorized_access_attempts": q.count("logs", "action_performed = 'UNAUTHORIZED_ACCESS'"),
+   230    44.57 MiB     0.00 MiB           2           "most_performed_actions": q.rows(
+   231    44.57 MiB     0.00 MiB           1               "SELECT action_performed AS action, COUNT(*) AS count FROM logs "
+   232    44.57 MiB     0.00 MiB           1               "GROUP BY action_performed ORDER BY count DESC, action LIMIT ?", (TOP_LIMIT,)),
+   233                                                 # Sprint II: group the logs first, then join users for the top 5 only (not for every log row)
+   234    44.57 MiB     0.00 MiB           1           "most_active_users": q.rows(ACTIVE_USERS_SQL, (TOP_LIMIT,)),
+   235    44.57 MiB     0.00 MiB           1           "activities_by_severity": q.group("logs", "severity_level", AuditLog.SEVERITIES),
+   236    44.57 MiB     0.00 MiB           2           "activities_by_service": q.rows(  # covering index idx_logs_service (Sprint II)
+   237    44.57 MiB     0.00 MiB           1               "SELECT related_service AS service, COUNT(*) AS count FROM logs "
+   238                                                     "GROUP BY related_service ORDER BY count DESC, service"),
+   239                                             }
+
+

@@ -487,3 +487,24 @@ docker compose up -d --build vulnerabilities-service notifications-service playb
 | Playbooks | `GET /playbooks/{id}` and `GET /playbooks`: playbook + actions in one `LEFT JOIN` | 555 → 205 ms (−63.1%) |
 
 Postman: `postman/Omar_Obeid_Sprint2.postman_collection.json`. Run folder 0 first, and set `provider_key` locally, never in git.
+
+## Sprint II – Services 4–6 (Zeinab Harb)
+
+| Service | Port | Folder |
+|---|---|---|
+| Threat Intelligence | 5104 | `services/threats` |
+| Security Audit Logging | 5105 | `services/logs` |
+| Security Reports | 5106 | `services/reports` |
+
+Each service has its own `build.py` (PyBuilder), `Makefile` (`install`, `build`, `test`, `clean`, `package`, `run`, `coverage`, `profile`), `Dockerfile` and tests.
+
+```bash
+cd services/threats && make install build test package   # same for services/logs and services/reports
+make coverage && make profile                            # Req 4 profiling; results in profiling/results
+cd services/reports && make index-benchmark              # EXPLAIN QUERY PLAN + timings for the indexes
+docker compose up -d --build threats-service logs-service reports-service mock-feed
+docker compose --profile fault-demo up -d                # 500/503 demo copies on 6104-6106
+```
+
+Enhancements: external threat-intelligence feed (`POST /threats/feed/sync`, `GET /threats/feed/imports`, `GET /threats/<id>/enrichment`), caching of `/reports/*` (`X-Cache` header, `?refresh=true`, `GET`/`DELETE /reports/cache`), and database indexes on high-use fields (see `schema.sql`).
+Postman: `postman/Zeinab_Harb_Sprint2_Services_4-6.postman_collection.json`.

@@ -1,0 +1,23 @@
+         7191691 function calls (6749770 primitive calls) in 7.660 seconds
+
+   Ordered by: cumulative time
+   List reduced from 554 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.001    0.001    7.660    7.660 run_profiling.py:55(workload)
+       19    0.000    0.000    7.658    0.403 zh_profiling.py:153(call)
+    20/19    0.000    0.000    7.658    0.403 testing.py:204(open)
+    20/19    0.000    0.000    7.449    0.392 test.py:1062(open)
+    20/19    0.000    0.000    7.448    0.392 test.py:984(run_wsgi_app)
+    20/19    0.000    0.000    7.440    0.392 test.py:1230(run_wsgi_app)
+    20/19    0.000    0.000    7.438    0.391 app.py:1529(__call__)
+    20/19    0.000    0.000    7.438    0.391 app.py:1479(wsgi_app)
+    20/19    0.000    0.000    7.422    0.391 app.py:904(full_dispatch_request)
+    20/19    0.001    0.000    7.409    0.390 app.py:879(dispatch_request)
+       19    0.012    0.001    7.409    0.390 common.py:130(wrapper)
+       13    0.000    0.000    7.090    0.545 test.py:1163(get)
+        3    0.000    0.000    6.189    2.063 threats_service.py:75(get_all_threats)
+    63085    0.077    0.000    5.597    0.000 models.py:258(to_dict)
+    63085    0.092    0.000    5.520    0.000 dataclasses.py:1265(asdict)
+
+

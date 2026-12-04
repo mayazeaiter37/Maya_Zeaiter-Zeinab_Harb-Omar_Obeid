@@ -1,0 +1,6 @@
+GET /logs (all records)	before	153402.25	100004	100004	84.88
+	after	479.42	1	1	85.48
+	speed-up	x320.0			
+GET /logs/search?date=2026-01-15	before	7529.05	2881	2881	2.44
+	after	21.91	1	1	2.25
+	speed-up	x343.6			

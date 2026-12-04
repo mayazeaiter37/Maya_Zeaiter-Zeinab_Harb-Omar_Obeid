@@ -1,0 +1,2 @@
+before (one query + connection + commit per indicator)	29063.87	12000	4000	8000	0.0	(2000, 0)
+after (single transaction, one SELECT for duplicates)	226.77	8003	1	1	8.84	(2000, 0)

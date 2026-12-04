@@ -1,0 +1,12 @@
+1	Reports: critical threats count	8.258	0.137	SCAN threats	SEARCH threats USING COVERING INDEX idx_threats_severity (severity_level=?)
+2	Threats: search by severity (full rows)	11.527	7.522	SCAN threats	SEARCH threats USING INDEX idx_threats_severity (severity_level=?)
+3	Threats/Reports: recently added threats	9.923	0.019	SCAN threats; USE TEMP B-TREE FOR ORDER BY	SCAN threats USING INDEX idx_threats_date_added
+4	Logs: search by date (one day)	90.713	7.929	SCAN l; SEARCH u USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN	SEARCH l USING INDEX idx_logs_timestamp (timestamp>? AND timestamp<?); SEARCH u USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN; USE TEMP B-TREE FOR ORDER BY
+5	Logs: logs of one user	53.162	2.813	SCAN logs	SEARCH logs USING INDEX idx_logs_user (user_id=?)
+6	Reports: failed logins count	61.231	1.075	SCAN logs	SEARCH logs USING COVERING INDEX idx_logs_action (action_performed=?)
+7	Logs: search by severity	61.934	13.103	SCAN logs	SEARCH logs USING INDEX idx_logs_severity (severity_level=?)
+8	Reports: incidents by status	22.937	4.819	SCAN incidents; USE TEMP B-TREE FOR GROUP BY	SCAN incidents USING COVERING INDEX idx_incidents_status_sev
+9	Reports: open critical incidents	14.241	0.029	SCAN incidents	SEARCH incidents USING COVERING INDEX idx_incidents_status_sev (status=? AND severity=?)
+10	Reports: incidents created since a date	15.049	0.128	SCAN incidents	SEARCH incidents USING COVERING INDEX idx_incidents_creation_date (creation_date>?)
+11	Vulnerabilities: lookup by CVE ID	14.476	0.017	SCAN vulnerabilities	SEARCH vulnerabilities USING INDEX idx_vulns_cve (cve_identifier=?)
+12	Reports: vulnerabilities by severity	32.940	3.981	SCAN vulnerabilities; USE TEMP B-TREE FOR GROUP BY	SCAN vulnerabilities USING COVERING INDEX idx_vulns_severity_status

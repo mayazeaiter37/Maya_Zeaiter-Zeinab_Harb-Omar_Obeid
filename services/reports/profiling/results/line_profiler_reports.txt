@@ -1,0 +1,75 @@
+Timer unit: 1e-09 s
+
+Total time: 0.0247682 s
+File: /repo/reports_service.py
+Function: _summary_data at line 101
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   101                                           def _summary_data(q):
+   102         1       3027.0   3027.0      0.0      return {
+   103         1    2969721.0 2.97e+06     12.0          "users": q.count("users"),
+   104         1     356633.0 356633.0      1.4          "active_users": q.count("users", "account_status = 'Active'"),
+   105         1      74495.0  74495.0      0.3          "assets": q.count("assets"),
+   106         1      68946.0  68946.0      0.3          "critical_assets": q.count("assets", "criticality_level = 'Critical'"),
+   107         1     876173.0 876173.0      3.5          "incidents": q.count("incidents"),
+   108         1    9775049.0 9.78e+06     39.5          "open_incidents": q.count("incidents", NOT_CLOSED, CLOSED_PARAMS),
+   109         1     577690.0 577690.0      2.3          "critical_open_incidents": q.count("incidents", f"severity = 'Critical' AND {NOT_CLOSED}", CLOSED_PARAMS),
+   110         1     877818.0 877818.0      3.5          "threats": q.count("threats"),
+   111         1     214038.0 214038.0      0.9          "critical_threats": q.count("threats", "severity_level = 'Critical'"),
+   112         1     597470.0 597470.0      2.4          "vulnerabilities": q.count("vulnerabilities"),
+   113         1    6082320.0 6.08e+06     24.6          "open_vulnerabilities": q.count("vulnerabilities", NOT_CLOSED, CLOSED_PARAMS),
+   114         1    1029388.0 1.03e+06      4.2          "audit_log_records": q.count("logs"),
+   115         1     694071.0 694071.0      2.8          "failed_logins": q.count("logs", "action_performed = 'LOGIN_FAILED'"),
+   116         1     389723.0 389723.0      1.6          "unauthorized_access_attempts": q.count("logs", "action_performed = 'UNAUTHORIZED_ACCESS'"),
+   117         2     178061.0  89030.5      0.7          "recent_security_activities": q.rows(
+   118         1       1547.0   1547.0      0.0              "SELECT l.log_id, l.timestamp, u.username, l.action_performed, l.severity_level, l.related_service "
+   119                                                       "FROM logs l LEFT JOIN users u ON u.user_id = l.user_id ORDER BY l.log_id DESC LIMIT ?",
+   120         1       2011.0   2011.0      0.0              (RECENT_LIMIT,)),
+   121                                               }
+
+
+Timer unit: 1e-09 s
+
+Total time: 0.0561122 s
+File: /repo/reports_service.py
+Function: _activity_data at line 221
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   221                                           def _activity_data(q):
+   222         1    5825517.0 5.83e+06     10.4      successful = q.count("logs", "action_performed = 'LOGIN_SUCCESS'")
+   223         1     788149.0 788149.0      1.4      failed = q.count("logs", "action_performed = 'LOGIN_FAILED'")
+   224         1       1866.0   1866.0      0.0      return {
+   225         1     906029.0 906029.0      1.6          "total_user_activities": q.count("logs"),
+   226         1       1218.0   1218.0      0.0          "login_attempts": successful + failed,
+   227         1        606.0    606.0      0.0          "successful_logins": successful,
+   228         1        372.0    372.0      0.0          "failed_login_attempts": failed,
+   229         1     307993.0 307993.0      0.5          "unauthorized_access_attempts": q.count("logs", "action_performed = 'UNAUTHORIZED_ACCESS'"),
+   230         2   12628931.0 6.31e+06     22.5          "most_performed_actions": q.rows(
+   231         1        623.0    623.0      0.0              "SELECT action_performed AS action, COUNT(*) AS count FROM logs "
+   232         1       1422.0   1422.0      0.0              "GROUP BY action_performed ORDER BY count DESC, action LIMIT ?", (TOP_LIMIT,)),
+   233                                                   # Sprint II: group the logs first, then join users for the top 5 only (not for every log row)
+   234         1   13855747.0 1.39e+07     24.7          "most_active_users": q.rows(ACTIVE_USERS_SQL, (TOP_LIMIT,)),
+   235         1   10953778.0  1.1e+07     19.5          "activities_by_severity": q.group("logs", "severity_level", AuditLog.SEVERITIES),
+   236         2   10839158.0 5.42e+06     19.3          "activities_by_service": q.rows(  # covering index idx_logs_service (Sprint II)
+   237         1        788.0    788.0      0.0              "SELECT related_service AS service, COUNT(*) AS count FROM logs "
+   238                                                       "GROUP BY related_service ORDER BY count DESC, service"),
+   239                                               }
+
+
+Timer unit: 1e-09 s
+
+Total time: 0.0362402 s
+File: /repo/reports_service.py
+Function: ReportQueries.group at line 51
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    51                                               def group(self, table, column, allowed):
+    52                                                   """{value: count} for every allowed value (0 when absent)."""
+    53         1       8936.0   8936.0      0.0          result = {value: 0 for value in allowed}
+    54         5   36209838.0 7.24e+06     99.9          for row in self.conn.execute(f"SELECT {column}, COUNT(*) FROM {table} GROUP BY {column}"):
+    55         4      20706.0   5176.5      0.1              result[row[0]] = row[1]
+    56         1        761.0    761.0      0.0          return result
+

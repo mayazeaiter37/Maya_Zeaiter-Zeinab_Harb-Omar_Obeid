@@ -1,0 +1,40 @@
+Filename: /repo/threat_feed.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   204    59.24 MiB    59.24 MiB           1   def sync(feed_name, user_id, timeout=None):
+   205                                             """Fetch, normalize and store one configured feed. Returns a summary dict; raises FeedError on failure
+   206                                             (the failure is recorded first)."""
+   207    59.24 MiB     0.00 MiB           1       url = configured_feeds()[feed_name]
+   208    59.24 MiB     0.00 MiB           1       timeout = timeout if timeout is not None else feed_timeout()
+   209    59.24 MiB     0.00 MiB           1       started = time.perf_counter()
+   210    59.24 MiB     0.00 MiB           1       try:
+   211    59.24 MiB     0.00 MiB           1           items = fetch(url, timeout)
+   212                                             except FeedError as e:
+   213                                                 e.import_id = record_failure(feed_name, url, e.message, started, user_id)
+   214                                                 raise
+   215                                         
+   216    59.24 MiB     0.00 MiB           1       indicators, rejected, seen = [], [], set()
+   217    59.24 MiB     0.00 MiB        2001       for position, item in enumerate(items):
+   218    59.24 MiB     0.00 MiB        2000           indicator, reason = normalize(item, feed_name)
+   219    59.24 MiB     0.00 MiB        2000           if indicator is None:
+   220                                                     rejected.append({"position": position, "item": item if isinstance(item, dict) else str(item),
+   221                                                                      "reason": reason})
+   222                                                     continue
+   223    59.24 MiB     0.00 MiB        2000           key = (indicator["threat_type"], indicator["threat_value"].lower())
+   224    59.24 MiB     0.00 MiB        2000           if key in seen:
+   225                                                     rejected.append({"position": position, "item": item, "reason": "duplicate inside the feed"})
+   226                                                     continue
+   227    59.24 MiB     0.00 MiB        2000           seen.add(key)
+   228    59.24 MiB     0.00 MiB        2000           indicators.append(indicator)
+   229                                         
+   230    61.71 MiB     2.47 MiB           1       import_id, added, enriched = store(indicators, feed_name, url, len(items), rejected, started, user_id)
+   231    61.71 MiB     0.00 MiB           1       return {
+   232    61.71 MiB     0.00 MiB           1           "import_id": import_id, "feed": feed_name, "source_recorded_as": f"Feed: {feed_name}",
+   233    61.71 MiB     0.00 MiB           1           "status": "Partial" if rejected else "Success",
+   234    61.71 MiB     0.00 MiB           1           "received": len(items), "added": len(added), "enriched": len(enriched), "rejected": len(rejected),
+   235    61.71 MiB     0.00 MiB           1           "duration_ms": int((time.perf_counter() - started) * 1000),
+   236    61.71 MiB     0.00 MiB           1           "added_indicators": added, "enriched_indicators": enriched, "rejected_indicators": rejected,
+   237                                             }
+
+

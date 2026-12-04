@@ -1,0 +1,9 @@
+Filename: /repo/models.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   309    59.67 MiB    59.67 MiB           1       def get_all_with_users(self):
+   310                                                 """Every log as a dict with the acting user's username, newest first, in a single query."""
+   311   131.61 MiB    71.94 MiB      100006           return [dict(r) for r in self._query(f"{self.WITH_USER} ORDER BY l.log_id DESC")]
+
+

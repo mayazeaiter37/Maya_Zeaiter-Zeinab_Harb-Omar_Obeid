@@ -1,0 +1,103 @@
+Timer unit: 1e-09 s
+
+Total time: 0.327821 s
+File: /repo/threat_feed.py
+Function: sync at line 204
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   204                                           def sync(feed_name, user_id, timeout=None):
+   205                                               """Fetch, normalize and store one configured feed. Returns a summary dict; raises FeedError on failure
+   206                                               (the failure is recorded first)."""
+   207         1      58302.0  58302.0      0.0      url = configured_feeds()[feed_name]
+   208         1      27381.0  27381.0      0.0      timeout = timeout if timeout is not None else feed_timeout()
+   209         1       3772.0   3772.0      0.0      started = time.perf_counter()
+   210         1        320.0    320.0      0.0      try:
+   211         1   30080968.0 3.01e+07      9.2          items = fetch(url, timeout)
+   212                                               except FeedError as e:
+   213                                                   e.import_id = record_failure(feed_name, url, e.message, started, user_id)
+   214                                                   raise
+   215                                           
+   216         1       2993.0   2993.0      0.0      indicators, rejected, seen = [], [], set()
+   217      2001     995872.0    497.7      0.3      for position, item in enumerate(items):
+   218      2000   75562873.0  37781.4     23.1          indicator, reason = normalize(item, feed_name)
+   219      2000     431921.0    216.0      0.1          if indicator is None:
+   220                                                       rejected.append({"position": position, "item": item if isinstance(item, dict) else str(item),
+   221                                                                        "reason": reason})
+   222                                                       continue
+   223      2000    1240125.0    620.1      0.4          key = (indicator["threat_type"], indicator["threat_value"].lower())
+   224      2000    1026052.0    513.0      0.3          if key in seen:
+   225                                                       rejected.append({"position": position, "item": item, "reason": "duplicate inside the feed"})
+   226                                                       continue
+   227      2000     988858.0    494.4      0.3          seen.add(key)
+   228      2000    1111243.0    555.6      0.3          indicators.append(indicator)
+   229                                           
+   230         1  216255153.0 2.16e+08     66.0      import_id, added, enriched = store(indicators, feed_name, url, len(items), rejected, started, user_id)
+   231         1       4325.0   4325.0      0.0      return {
+   232         1       2840.0   2840.0      0.0          "import_id": import_id, "feed": feed_name, "source_recorded_as": f"Feed: {feed_name}",
+   233         1       1731.0   1731.0      0.0          "status": "Partial" if rejected else "Success",
+   234         1      14530.0  14530.0      0.0          "received": len(items), "added": len(added), "enriched": len(enriched), "rejected": len(rejected),
+   235         1      11148.0  11148.0      0.0          "duration_ms": int((time.perf_counter() - started) * 1000),
+   236         1        653.0    653.0      0.0          "added_indicators": added, "enriched_indicators": enriched, "rejected_indicators": rejected,
+   237                                               }
+
+
+Timer unit: 1e-09 s
+
+Total time: 0.0855097 s
+File: /repo/threat_feed.py
+Function: store at line 152
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   152                                           def store(indicators, feed_name, url, received, rejected, started, user_id):
+   153                                               """Add new indicators and enrich existing ones in ONE transaction.
+   154                                           
+   155                                               The existing (type, value) pairs are loaded with a single query into a dict, so the batch needs no
+   156                                               per-indicator duplicate lookup, connection or commit (see the Sprint II optimization in the report)."""
+   157         1       1705.0   1705.0      0.0      source = f"Feed: {feed_name}"
+   158         1        599.0    599.0      0.0      added, enriched = [], []
+   159         1     231023.0 231023.0      0.3      conn = connect_to_db()
+   160         1        184.0    184.0      0.0      try:
+   161         2   51106526.0 2.56e+07     59.8          existing = {(r["threat_type"], r["threat_value"].lower()): (r["threat_id"], r["severity_level"])
+   162         1     715965.0 715965.0      0.8                      for r in conn.execute("SELECT threat_id, threat_type, threat_value, severity_level FROM threats")}
+   163         1        941.0    941.0      0.0          status = "Partial" if rejected else "Success"
+   164         1     441892.0 441892.0      0.5          import_id = _record_import(conn, feed_name, url, status, received, 0, 0, len(rejected), started, None, user_id)
+   165      2001     510563.0    255.2      0.6          for ind in indicators:
+   166      2000    1529413.0    764.7      1.8              key = (ind["threat_type"], ind["threat_value"].lower())
+   167      2000    1365384.0    682.7      1.6              if key in existing:
+   168      2000     823543.0    411.8      1.0                  threat_id, severity = existing[key]
+   169      2000     947505.0    473.8      1.1                  if SEVERITY_RANK[ind["severity_level"]] > SEVERITY_RANK[severity]:  # the feed knows it is worse
+   170                                                               conn.execute("UPDATE threats SET severity_level = ? WHERE threat_id = ?",
+   171                                                                            (ind["severity_level"], threat_id))
+   172                                                               existing[key] = (threat_id, ind["severity_level"])
+   173      4000    1539584.0    384.9      1.8                  enriched.append({"threat_id": threat_id, "threat_value": ind["threat_value"],
+   174      2000     692164.0    346.1      0.8                                   "severity_level": existing[key][1]})
+   175                                                       else:
+   176                                                           cur = conn.execute(
+   177                                                               "INSERT INTO threats (threat_type, threat_value, description, severity_level, source) "
+   178                                                               "VALUES (?, ?, ?, ?, ?)",
+   179                                                               (ind["threat_type"], ind["threat_value"], ind["description"], ind["severity_level"], source))
+   180                                                           threat_id = cur.lastrowid
+   181                                                           existing[key] = (threat_id, ind["severity_level"])
+   182                                                           added.append({"threat_id": threat_id, "threat_type": ind["threat_type"],
+   183                                                                         "threat_value": ind["threat_value"], "severity_level": ind["severity_level"]})
+   184      4000   16957529.0   4239.4     19.8              conn.execute(
+   185      2000     298730.0    149.4      0.3                  "INSERT INTO threat_enrichments (threat_id, feed_name, confidence, tags, first_seen, last_seen, "
+   186                                                           "feed_reference, import_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+   187                                                           "ON CONFLICT(threat_id, feed_name) DO UPDATE SET confidence = excluded.confidence, "
+   188                                                           "tags = excluded.tags, first_seen = excluded.first_seen, last_seen = excluded.last_seen, "
+   189                                                           "feed_reference = excluded.feed_reference, import_id = excluded.import_id, updated_at = datetime('now')",
+   190      4000    1222260.0    305.6      1.4                  (threat_id, feed_name, ind["confidence"], ind["tags"], ind["first_seen"], ind["last_seen"],
+   191      2000     588634.0    294.3      0.7                   ind["feed_reference"], import_id))
+   192         2      89282.0  44641.0      0.1          conn.execute("UPDATE threat_feed_imports SET indicators_added = ?, indicators_enriched = ?, duration_ms = ? "
+   193                                                                "WHERE import_id = ?",
+   194         1       8964.0   8964.0      0.0                       (len(added), len(enriched), int((time.perf_counter() - started) * 1000), import_id))
+   195         1    6100910.0  6.1e+06      7.1          conn.commit()
+   196                                               except Exception:
+   197                                                   conn.rollback()
+   198                                                   raise
+   199                                               finally:
+   200         1     334885.0 334885.0      0.4          conn.close()
+   201         1       1496.0   1496.0      0.0      return import_id, added, enriched
+

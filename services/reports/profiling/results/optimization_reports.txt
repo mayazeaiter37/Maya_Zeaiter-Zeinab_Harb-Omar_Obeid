@@ -1,0 +1,9 @@
+Activity report (100,000 logs)	before	162.04	205.96	0.01
+	after	52.49	58.35	0.01
+	speed-up	x3.1	x3.5	
+summary	MISS	17.34	HIT	3.87
+incidents	MISS	21.93	HIT	2.03
+assets	MISS	0.8	HIT	1.81
+threats	MISS	4.5	HIT	1.83
+vulnerabilities	MISS	13.77	HIT	3.8
+activity	MISS	49.57	HIT	3.18
