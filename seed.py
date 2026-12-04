@@ -14,6 +14,7 @@ import sys
 
 from werkzeug.security import generate_password_hash
 
+from config import get_setting
 from database import DB_PATH, connect_to_db, init_db
 
 USERS = [
@@ -115,6 +116,17 @@ RESPONSE_ACTIONS = [
 ]
 
 
+def seed_password(username, dev_default):
+    """Sprint II (Maya Zeaiter): seed passwords come from SEED_PASSWORD_<USERNAME> (environment or .env file).
+    The documented test passwords are only a fallback outside production."""
+    value = get_setting(f"SEED_PASSWORD_{username.upper()}")
+    if value:
+        return value
+    if os.environ.get("APP_ENV", "development") == "production":
+        raise SystemExit(f"SEED_PASSWORD_{username.upper()} must be set to seed a production database")
+    return dev_default
+
+
 def seed():
     if "--reset" in sys.argv and os.path.exists(DB_PATH):
         os.remove(DB_PATH)
@@ -127,7 +139,7 @@ def seed():
         conn.executemany(
             "INSERT INTO users (full_name, username, email, password_hash, department, role, account_status) "
             "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            [(n, u, e, generate_password_hash(p), d, r, s) for n, u, e, p, d, r, s in USERS])
+            [(n, u, e, generate_password_hash(seed_password(u, p)), d, r, s) for n, u, e, p, d, r, s in USERS])
         conn.executemany(
             "INSERT INTO assets (asset_name, asset_type, ip_address, operating_system, owner_id, department, "
             "location, criticality_level, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", ASSETS)

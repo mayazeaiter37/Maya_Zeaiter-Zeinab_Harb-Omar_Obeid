@@ -2,5 +2,18 @@ __pycache__/
 *.pyc
 .DS_Store
 *.db
-.venv/
 ~$*
+
+# Sprint II
+.venv/
+.env
+.env.*
+!.env.example
+secrets/
+services/*/target/
+services/*/src/
+services/*/dist/
+.pytest_cache/
+.coverage
+htmlcov/
+*.lprof

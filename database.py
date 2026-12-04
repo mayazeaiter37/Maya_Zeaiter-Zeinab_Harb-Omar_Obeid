@@ -3,13 +3,17 @@
 import os
 import sqlite3
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.environ.get("SECURITY_DB_PATH", os.path.join(BASE_DIR, "security_system.db"))
+from config import BASE_DIR, get_setting, load_env_files
+
+# Sprint II: the database location comes from configuration (environment, .env file or Docker volume)
+load_env_files(os.environ.get("APP_ENV", "development"))
+DB_PATH = get_setting("SECURITY_DB_PATH", os.path.join(BASE_DIR, "security_system.db"))
 SCHEMA_PATH = os.path.join(BASE_DIR, "schema.sql")
+BUSY_TIMEOUT_SECONDS = 5  # several containers share one SQLite file; wait for a lock instead of failing at once
 
 
 def connect_to_db():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=BUSY_TIMEOUT_SECONDS)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
