@@ -302,30 +302,43 @@ class LogRepository(BaseRepository):
         rows = self._query("SELECT * FROM logs WHERE user_id = ? ORDER BY log_id DESC", (user_id,))
         return [self._to_entity(r) for r in rows]
 
+    # Sprint II optimization (Zeinab Harb): the username is fetched with a LEFT JOIN in the same query instead of
+    # one extra users query (and connection) per log record (N+1 queries before).
+    WITH_USER = "SELECT l.*, u.username FROM logs l LEFT JOIN users u ON u.user_id = l.user_id"
+
+    def get_all_with_users(self):
+        """Every log as a dict with the acting user's username, newest first, in a single query."""
+        return [dict(r) for r in self._query(f"{self.WITH_USER} ORDER BY l.log_id DESC")]
+
+    def get_with_user(self, log_id):
+        rows = self._query(f"{self.WITH_USER} WHERE l.log_id = ?", (log_id,))
+        return dict(rows[0]) if rows else None
+
     def filter(self, user_id=None, username=None, date=None, action=None, severity=None, service=None):
-        """Combine any of the filters with AND. Every value is a bound parameter, never part of the SQL text."""
+        """Combine any of the filters with AND. Every value is a bound parameter, never part of the SQL text.
+        Returns dicts that include the username (single JOIN query)."""
         clauses, params = [], []
         if user_id is not None:
-            clauses.append("user_id = ?")
+            clauses.append("l.user_id = ?")
             params.append(user_id)
         if username is not None:
-            clauses.append("user_id IN (SELECT user_id FROM users WHERE username = ? COLLATE NOCASE)")
+            clauses.append("u.username = ? COLLATE NOCASE")
             params.append(username)
         if date is not None:
-            clauses.append("date(timestamp) = ?")
-            params.append(date)
+            # range on the raw column instead of date(timestamp) = ?, so idx_logs_timestamp can be used
+            clauses.append("l.timestamp >= ? AND l.timestamp < date(?, '+1 day')")
+            params.extend([date, date])
         if action is not None:
-            clauses.append("action_performed LIKE ? COLLATE NOCASE")
+            clauses.append("l.action_performed LIKE ? COLLATE NOCASE")
             params.append(f"%{action}%")
         if severity is not None:
-            clauses.append("severity_level = ?")
+            clauses.append("l.severity_level = ?")
             params.append(severity)
         if service is not None:
-            clauses.append("related_service LIKE ? COLLATE NOCASE")
+            clauses.append("l.related_service LIKE ? COLLATE NOCASE")
             params.append(f"%{service}%")
         where = " WHERE " + " AND ".join(clauses) if clauses else ""
-        rows = self._query(f"SELECT * FROM logs{where} ORDER BY log_id DESC", tuple(params))
-        return [self._to_entity(r) for r in rows]
+        return [dict(r) for r in self._query(f"{self.WITH_USER}{where} ORDER BY l.log_id DESC", tuple(params))]
 
 
 # ---------------------------------------------------------------- Services 7-9 entities (Omar Obeid)

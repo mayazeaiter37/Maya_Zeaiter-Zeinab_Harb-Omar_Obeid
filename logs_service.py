@@ -39,11 +39,8 @@ def _get_log_or_404(log_id):
 
 
 def _with_user(log):
-    """Log record plus the username that performed the action (Users -> Logs relationship)."""
-    data = log.to_dict()
-    user = users.get_by_id(log.user_id) if log.user_id is not None else None
-    data["username"] = user.username if user else None
-    return data
+    """Log record plus the username that performed the action (Users -> Logs relationship), one JOIN query."""
+    return logs.get_with_user(log.log_id)
 
 
 # ---------------------------------------------------------------- 1. Create Log Record (Zeinab Harb)
@@ -86,7 +83,7 @@ def create_log():
 @logs_bp.route("/logs", methods=["GET"])
 @require_roles(ADMIN, AUDITOR, service=SERVICE)
 def get_all_logs():
-    all_logs = [_with_user(l) for l in logs.get_all()]
+    all_logs = logs.get_all_with_users()  # Sprint II: one JOIN query instead of N+1 user lookups
     return success(f"{len(all_logs)} log record(s) found (newest first)",
                    {"count": len(all_logs), "logs": all_logs})
 
@@ -114,9 +111,8 @@ def search_logs():
     user_id = int(user) if user is not None and user.isdigit() else None
     username = user if user is not None and user_id is None else None
 
-    results = [_with_user(l) for l in logs.filter(user_id=user_id, username=username, date=args.get("date"),
-                                                  action=args.get("action"), severity=args.get("severity"),
-                                                  service=args.get("service"))]
+    results = logs.filter(user_id=user_id, username=username, date=args.get("date"), action=args.get("action"),
+                          severity=args.get("severity"), service=args.get("service"))
     return success(f"{len(results)} log record(s) match the search",
                    {"criteria": dict(request.args), "count": len(results), "logs": results})
 
