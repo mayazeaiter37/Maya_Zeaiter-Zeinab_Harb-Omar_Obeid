@@ -2,7 +2,7 @@
 # Maya Zeaiter
 from flask import Blueprint, g, request
 
-from common import ADMIN, ANALYST, AUDITOR, ApiError, get_json_body, require_roles, success, write_log
+from common import ADMIN, ANALYST, AUDITOR, ApiError, get_json_body, require_mfa, require_roles, success, write_log
 from models import AssetRepository, IncidentRepository, UserRepository
 from validators import (check_choice, check_int, check_ip, check_string, clean_str, raise_if_errors,
                         reject_unknown_fields, require_fields)
@@ -82,6 +82,7 @@ def update_asset(asset_id):
 # ---------------------------------------------------------------- 3. Delete Asset (Maya Zeaiter)
 @assets_bp.route("/assets/<int:asset_id>", methods=["DELETE"])
 @require_roles(ADMIN, service=SERVICE)
+@require_mfa(SERVICE)  # Sprint II
 def delete_asset(asset_id):
     asset = assets.get_by_id(asset_id)
     if asset is None:

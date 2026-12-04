@@ -8,6 +8,7 @@ from common import (ADMIN, ANALYST, AUDITOR, REGULAR, ApiError, deny, get_json_b
                     write_log)
 from database import connect_to_db
 from models import AssetRepository, Incident, IncidentRepository, UserRepository
+from rate_limit import by_user_or_ip, rate_limit
 from validators import (check_choice, check_int, check_string, clean_str, raise_if_errors, reject_unknown_fields,
                         require_fields)
 
@@ -64,6 +65,7 @@ def _notify(user_id, title, message, severity):
 # ---------------------------------------------------------------- 1. Create Incident (Maya Zeaiter)
 @incidents_bp.route("/incidents", methods=["POST"])
 @require_roles(ADMIN, REGULAR, service=SERVICE)
+@rate_limit("INCIDENT_CREATE_RATE_LIMIT", by_user_or_ip, scope="incident_create", service=SERVICE)  # Sprint II
 def create_incident():
     caller = g.current_user
     data = get_json_body()

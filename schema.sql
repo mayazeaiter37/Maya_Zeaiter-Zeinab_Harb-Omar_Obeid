@@ -141,3 +141,15 @@ CREATE TABLE IF NOT EXISTS response_actions (
     completion_date    TEXT,
     UNIQUE (playbook_id, step_number)
 );
+
+-- ---------------------------------------------------------------- Sprint II: MFA enrollment (Maya Zeaiter)
+-- One row per user who started TOTP enrollment. enabled = 1 only after a first code was verified.
+-- last_used_step stops the same 30-second code from being replayed.
+CREATE TABLE IF NOT EXISTS user_mfa (
+    user_id        INTEGER PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+    totp_secret    TEXT NOT NULL,
+    enabled        INTEGER NOT NULL DEFAULT 0 CHECK (enabled IN (0, 1)),
+    created_date   TEXT NOT NULL DEFAULT (datetime('now')),
+    enabled_date   TEXT,
+    last_used_step INTEGER
+);
