@@ -7,7 +7,7 @@
 #     app = create_service_app("Users and Identity Management", [users_bp], developer="Maya Zeaiter")
 import logging
 
-from flask import Flask, jsonify
+from flask import Flask, g, jsonify
 from flask_cors import CORS
 
 from common import register_error_handlers
@@ -45,6 +45,13 @@ def create_service_app(service_name, blueprints, developer="Maya Zeaiter", overr
 
     for bp in blueprints:
         app.register_blueprint(bp)
+
+    @app.before_request
+    def _name_the_developer():
+        # (Zeinab Harb) registered before the error handlers' fault-injection hook, so errors raised before a
+        # blueprint runs (unknown route, injected 500/503) also name this service's developer
+        g.developer = developer
+
     register_error_handlers(app)
     register_rate_limit_headers(app)
 

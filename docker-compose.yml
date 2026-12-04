@@ -100,8 +100,86 @@ services:
     ports: ["5103:5000"]
 
   # ---------------------------------------------------------------- Zeinab Harb (Services 4-6)
-  # Copy the block above for threats-service (5104), logs-service (5105), reports-service (5106),
-  # with dockerfile: services/<name>/Dockerfile
+  threats-service:
+    <<: *service-common
+    image: secir/threats-service:2.0.0
+    build:
+      context: .
+      dockerfile: services/threats/Dockerfile
+    container_name: secir-threats
+    environment:
+      <<: *service-env
+      THREAT_FEEDS: ${THREAT_FEEDS:-mock=http://mock-feed:5000/feed,mock-slow=http://mock-feed:5000/feed/slow,mock-broken=http://mock-feed:5000/feed/broken,mock-invalid=http://mock-feed:5000/feed/invalid}
+      THREAT_FEED_TIMEOUT: ${THREAT_FEED_TIMEOUT:-3}
+      THREAT_FEED_API_KEY: ${THREAT_FEED_API_KEY:-}
+    ports: ["5104:5000"]
+
+  logs-service:
+    <<: *service-common
+    image: secir/logs-service:2.0.0
+    build:
+      context: .
+      dockerfile: services/logs/Dockerfile
+    container_name: secir-logs
+    environment: *service-env
+    ports: ["5105:5000"]
+
+  reports-service:
+    <<: *service-common
+    image: secir/reports-service:2.0.0
+    build:
+      context: .
+      dockerfile: services/reports/Dockerfile
+    container_name: secir-reports
+    environment:
+      <<: *service-env
+      REPORT_CACHE_ENABLED: ${REPORT_CACHE_ENABLED:-true}
+      REPORT_CACHE_TTL_SECONDS: ${REPORT_CACHE_TTL_SECONDS:-300}
+    ports: ["5106:5000"]
+
+  # Mock external threat-intelligence feed (same image as threats-service). Only reachable inside secnet
+  # by the threats service, plus host port 5199 for inspection.
+  mock-feed:
+    image: secir/threats-service:2.0.0
+    build:
+      context: .
+      dockerfile: services/threats/Dockerfile
+    container_name: secir-mock-feed
+    command: ["gunicorn", "--bind", "0.0.0.0:5000", "--threads", "4", "--timeout", "60", "mock_feed:app"]
+    environment:
+      MOCK_FEED_DELAY: "10"
+    networks: [secnet]
+    ports: ["5199:5000"]
+    restart: unless-stopped
+
+  # Fault-injection copies of Services 4-6 for demonstrating HTTP 500/503 (development mode only, never in
+  # production). Started only with:  docker compose --profile fault-demo up -d
+  threats-fault-demo:
+    <<: *service-common
+    image: secir/threats-service:2.0.0
+    profiles: ["fault-demo"]
+    container_name: secir-threats-fault-demo
+    environment: &fault-demo-env
+      <<: *service-env
+      APP_ENV: development
+      ENABLE_FAULT_INJECTION: "true"
+    ports: ["6104:5000"]
+
+  logs-fault-demo:
+    <<: *service-common
+    image: secir/logs-service:2.0.0
+    profiles: ["fault-demo"]
+    container_name: secir-logs-fault-demo
+    environment: *fault-demo-env
+    ports: ["6105:5000"]
+
+  reports-fault-demo:
+    <<: *service-common
+    image: secir/reports-service:2.0.0
+    profiles: ["fault-demo"]
+    container_name: secir-reports-fault-demo
+    environment: *fault-demo-env
+    ports: ["6106:5000"]
 
   # ---------------------------------------------------------------- Omar Obeid (Services 7-9)
   # First time also:  python scripts/rotate_provider_key.py --init   (creates secrets/notify_provider_api_key.txt)

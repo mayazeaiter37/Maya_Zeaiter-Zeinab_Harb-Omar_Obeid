@@ -13,7 +13,8 @@ secrets/
 services/*/target/
 services/*/src/
 services/*/dist/
-.pytest_cache/
 .coverage
+.pytest_cache/
 htmlcov/
-*.lprof
+services/*/.coverage
+services/*/htmlcov/
