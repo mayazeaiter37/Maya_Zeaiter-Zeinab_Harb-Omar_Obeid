@@ -2,25 +2,32 @@
 # Omar Obeid
 from datetime import datetime
 
-from flask import Blueprint, g
+from flask import Blueprint, g, request
 
+import recommendations
+import workflow_alerts
 from common import (ADMIN, ANALYST, AUDITOR, ApiError, deny, get_json_body, require_roles, set_developer, success,
                     write_log)
 from incidents_service import CATEGORIES
-from models import Playbook, PlaybookRepository, ResponseAction, UserRepository
+from models import (AssetRepository, IncidentRepository, Playbook, PlaybookRepository, ResponseAction,
+                    UserRepository, VulnerabilityRepository)
 from notifications_service import send_notification
-from validators import (check_choice, check_int, check_string, clean_str, parse_datetime, raise_if_errors,
-                        reject_unknown_fields, require_fields)
+from validators import (check_choice, check_cvss, check_int, check_string, clean_str, parse_datetime,
+                        raise_if_errors, reject_unknown_fields, require_fields)
 
 DEVELOPER = "Omar Obeid"
 SERVICE = "Security Playbook and Response Automation"
 RESPONDER_ROLES = (ADMIN, ANALYST)  # roles that can be assigned a response action
+MAX_THRESHOLD_MINUTES = 30 * 24 * 60  # Sprint II workflow alerts: at most 30 days
 
 playbooks_bp = Blueprint("playbooks", __name__)
 set_developer(playbooks_bp, DEVELOPER)
 playbooks = PlaybookRepository()
 actions = playbooks.actions
 users = UserRepository()
+vulnerability_repo = VulnerabilityRepository()  # Sprint II recommendations
+incident_repo = IncidentRepository()
+asset_repo = AssetRepository()
 
 
 def _get_playbook_or_404(playbook_id):
@@ -208,3 +215,92 @@ def delete_playbook(playbook_id):
     return success(f"Playbook {playbook_id} deleted with {len(playbook.actions)} response action(s)",
                    {"deleted_playbook_id": playbook_id, "deleted_actions": len(playbook.actions),
                     "deleted_playbook": playbook.to_dict()})
+
+
+# ---------------------------------------------------------------- Sprint II: Incomplete Workflow Alerts (Omar Obeid)
+@playbooks_bp.route("/playbooks/alerts/scan", methods=["POST"])
+@require_roles(ADMIN, service=SERVICE)
+def scan_workflow_alerts():
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        raise ApiError("Request body must be a JSON object", 400)
+    reject_unknown_fields(data, ["threshold_minutes"])
+    minutes = data.get("threshold_minutes")
+    if minutes is not None and (not isinstance(minutes, int) or isinstance(minutes, bool) or not
+                                0 <= minutes <= MAX_THRESHOLD_MINUTES):
+        raise ApiError("Validation failed", 400,
+                       {"threshold_minutes": f"Must be an integer from 0 to {MAX_THRESHOLD_MINUTES}"})
+    report = workflow_alerts.run_scan(minutes, g.current_user["user_id"])
+    return success(f"{report['overdue']} overdue pending action(s): {len(report['alerted'])} alert(s) sent, "
+                   f"{len(report['already_alerted'])} already alerted, {len(report['skipped'])} skipped", report)
+
+
+@playbooks_bp.route("/playbooks/alerts", methods=["GET"])
+@require_roles(ADMIN, AUDITOR, service=SERVICE)
+def list_workflow_alerts():
+    alerts = workflow_alerts.list_alerts()
+    return success(f"{len(alerts)} workflow alert(s) sent", {"count": len(alerts),
+                                                             "threshold_minutes": workflow_alerts.threshold_minutes(),
+                                                             "alerts": alerts})
+
+
+# ---------------------------------------------------------------- Sprint II: Security Response Recommendation (Omar Obeid)
+@playbooks_bp.route("/playbooks/recommendations", methods=["POST"])
+@require_roles(ADMIN, ANALYST, service=SERVICE)
+def recommend_response():
+    data = get_json_body()
+    reject_unknown_fields(data, ["vulnerability_id", "incident_id", "severity", "cvss_score", "asset_id",
+                                 "incident_category"])
+    sources = [k for k in ("vulnerability_id", "incident_id") if k in data]
+    if len(sources) > 1:
+        raise ApiError("Send either vulnerability_id or incident_id, not both", 400)
+    if sources and set(data) - set(sources):
+        raise ApiError("Validation failed", 400, {f: f"Not allowed together with {sources[0]}"
+                                                  for f in sorted(set(data) - set(sources))})
+
+    errors = {}
+    for f in ("vulnerability_id", "incident_id", "asset_id"):
+        check_int(errors, data, f)
+    check_cvss(errors, data)
+    check_choice(errors, data, "severity", Playbook.SEVERITIES)
+    check_choice(errors, data, "incident_category", CATEGORIES)
+    if not sources and "severity" not in data and "cvss_score" not in data:
+        errors["severity"] = "Provide vulnerability_id, incident_id, or at least severity or cvss_score"
+    raise_if_errors(errors)
+
+    if "vulnerability_id" in data:
+        vulnerability = vulnerability_repo.get_by_id(data["vulnerability_id"])
+        if vulnerability is None:
+            raise ApiError(f"Vulnerability with id {data['vulnerability_id']} not found", 404)
+        category, why = recommendations.infer_category(f"{vulnerability.title} {vulnerability.description}")
+        context = {"source": f"vulnerability {vulnerability.vulnerability_id} ({vulnerability.cve_identifier})",
+                   "vulnerability_id": vulnerability.vulnerability_id, "severity": vulnerability.severity_level,
+                   "cvss_score": vulnerability.cvss_score, "asset_id": vulnerability.affected_asset_id,
+                   "category": category, "category_source": f"inferred from the vulnerability text ({why})"}
+    elif "incident_id" in data:
+        incident = incident_repo.get_by_id(data["incident_id"], with_notes=False)
+        if incident is None:
+            raise ApiError(f"Incident with id {data['incident_id']} not found", 404)
+        context = {"source": f"incident {incident.incident_id}", "severity": incident.severity, "cvss_score": None,
+                   "asset_id": incident.asset_id, "category": incident.category, "category_source": "incident"}
+    else:
+        if "asset_id" in data and asset_repo.get_by_id(data["asset_id"]) is None:
+            raise ApiError(f"Asset with id {data['asset_id']} not found", 404)
+        score = data.get("cvss_score")
+        severity = data.get("severity") or recommendations.severity_for_score(score)
+        if score is not None and severity != recommendations.severity_for_score(score):
+            raise ApiError("Validation failed", 400,
+                           {"severity": f"Severity '{severity}' does not match CVSS score {score}; expected "
+                                        f"'{recommendations.severity_for_score(score)}'"})
+        context = {"source": "manual input", "severity": severity, "cvss_score": score,
+                   "asset_id": data.get("asset_id"), "category": data.get("incident_category", "Other"),
+                   "category_source": "request" if "incident_category" in data else "default (not given)"}
+
+    result = recommendations.recommend(context)
+    best = result["recommended_playbook"]
+    write_log(g.current_user["user_id"], "RESPONSE_RECOMMENDED",
+              f"{context['source']}: priority {result['priority']['level']} (score {result['priority']['score']}), "
+              f"playbook {best['playbook_id'] if best else 'none'}", "Information", SERVICE)
+    return success(f"Priority {result['priority']['level']} ({result['priority']['label']})"
+                   + (f", recommended playbook '{best['playbook_name']}'" if best else ", no matching playbook"),
+                   result)
