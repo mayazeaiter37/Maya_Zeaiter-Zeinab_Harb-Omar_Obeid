@@ -1,0 +1,53 @@
+Timer unit: 0.001 s
+
+Total time: 0.199626 s
+File: /Users/omarobeid/eece435/Maya_Zeaiter-Zeinab_Harb-Omar_Obeid/playbooks_service.py
+Function: get_playbook at line 107
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   107                                           @playbooks_bp.route("/playbooks/<int:playbook_id>", methods=["GET"])
+   108                                           @require_roles(ADMIN, ANALYST, AUDITOR, service=SERVICE)
+   109                                           def get_playbook(playbook_id):
+   110       300        199.6      0.7    100.0      return success("Playbook found", _get_playbook_or_404(playbook_id).to_dict())
+
+Total time: 0.59496 s
+File: /Users/omarobeid/eece435/Maya_Zeaiter-Zeinab_Harb-Omar_Obeid/playbooks_service.py
+Function: get_all_playbooks at line 95
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    95                                           @playbooks_bp.route("/playbooks", methods=["GET"])
+    96                                           @require_roles(ADMIN, ANALYST, AUDITOR, service=SERVICE)
+    97                                           def get_all_playbooks():
+    98         5          0.0      0.0      0.0      summaries = []
+    99      1505        322.6      0.2     54.2      for playbook in playbooks.get_all():
+   100      1500        269.1      0.2     45.2          data = playbook.to_dict()
+   101      1500          0.5      0.0      0.1          data.pop("actions")  # the list stays short; GET /playbooks/{id} shows the steps
+   102      1500          0.4      0.0      0.1          summaries.append(data)
+   103         5          2.4      0.5      0.4      return success(f"{len(summaries)} playbook(s) found", {"count": len(summaries), "playbooks": summaries})
+
+Total time: 0.126836 s
+File: /Users/omarobeid/eece435/Maya_Zeaiter-Zeinab_Harb-Omar_Obeid/models.py
+Function: PlaybookRepository.get_by_id at line 510
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   510                                               def get_by_id(self, record_id, with_actions=True):
+   511       300         60.2      0.2     47.5          playbook = super().get_by_id(record_id)
+   512       300          0.1      0.0      0.1          if playbook and with_actions:
+   513       300         66.5      0.2     52.4              playbook.actions = self.actions.for_playbook(record_id)
+   514       300          0.0      0.0      0.0          return playbook
+
+Total time: 0.321695 s
+File: /Users/omarobeid/eece435/Maya_Zeaiter-Zeinab_Harb-Omar_Obeid/models.py
+Function: PlaybookRepository.get_all at line 516
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   516                                               def get_all(self):
+   517         5          7.1      1.4      2.2          playbooks = super().get_all()
+   518      1505          0.4      0.0      0.1          for playbook in playbooks:
+   519      1500        314.2      0.2     97.7              playbook.actions = self.actions.for_playbook(playbook.playbook_id)
+   520         5          0.0      0.0      0.0          return playbooks
+

@@ -1,0 +1,29 @@
+{
+  "service": "Vulnerability Management",
+  "label": "before",
+  "environment": {
+    "python": "3.14.7",
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "processor": "arm"
+  },
+  "workload": {
+    "users": 2000,
+    "assets": 1000,
+    "incidents": 5000,
+    "description": "5 x GET /vulnerabilities (5000 records) + 40 x GET /vulnerabilities/search (severity x status, 250 hits each)"
+  },
+  "wall_time_ms": {
+    "median": 6460.22,
+    "min": 6214.97,
+    "max": 6504.83,
+    "runs": 5
+  },
+  "cprofile": {
+    "function_calls": 2522700,
+    "total_time_ms": 6752.16
+  },
+  "memory": {
+    "peak_rss_mib": 67.52,
+    "peak_python_alloc_mib": 11.58
+  }
+}

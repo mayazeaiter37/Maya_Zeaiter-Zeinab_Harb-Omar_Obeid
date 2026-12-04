@@ -1,0 +1,77 @@
+Timer unit: 0.001 s
+
+Total time: 4.27332 s
+File: /Users/omarobeid/eece435/Maya_Zeaiter-Zeinab_Harb-Omar_Obeid/notifications_service.py
+Function: search_notifications at line 101
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   101                                           @notifications_bp.route("/notifications/search", methods=["GET"])
+   102                                           @require_roles(ADMIN, ANALYST, AUDITOR, service=SERVICE)
+   103                                           def search_notifications():
+   104        40          0.0      0.0      0.0      allowed = ["user", "type", "severity", "status"]
+   105        40          1.3      0.0      0.0      unknown = sorted(set(request.args) - set(allowed))
+   106        40          0.0      0.0      0.0      if unknown:
+   107                                                   raise ApiError("Unknown search parameters", 400,
+   108                                                                  {p: f"Allowed parameters: {', '.join(allowed)}" for p in unknown})
+   109        40          0.2      0.0      0.0      if not request.args:
+   110                                                   raise ApiError(f"Provide at least one search parameter: {', '.join(allowed)}", 400)
+   111                                           
+   112        40          0.0      0.0      0.0      errors = {}
+   113        40          0.3      0.0      0.0      check_choice(errors, request.args, "type", Notification.TYPES)
+   114        40          0.3      0.0      0.0      check_choice(errors, request.args, "severity", Notification.SEVERITIES)
+   115        40          0.4      0.0      0.0      check_choice(errors, request.args, "status", Notification.STATUSES)
+   116        40          0.3      0.0      0.0      user = request.args.get("user", "").strip()
+   117        40          0.2      0.0      0.0      if "user" in request.args and not user:
+   118                                                   errors["user"] = "Cannot be empty"
+   119        40          0.0      0.0      0.0      raise_if_errors(errors)
+   120                                           
+   121        40          0.0      0.0      0.0      user_id, username = (int(user), None) if user.isdigit() else (None, user or None)
+   122        40          0.1      0.0      0.0      caller = g.current_user
+   123        40          0.0      0.0      0.0      if caller["role"] not in SEE_ALL_ROLES:
+   124                                                   # analysts search inside their own inbox only
+   125                                                   if user and user_id != caller["user_id"] and (username or "").lower() != caller["username"].lower():
+   126                                                       deny("Security Analysts can only search their own notifications", SERVICE)
+   127                                                   user_id, username = caller["user_id"], None
+   128                                           
+   129        80       4241.9     53.0     99.3      results = [_present(n) for n in notifications.filter(user_id, username, request.args.get("type"),
+   130        40          0.5      0.0      0.0                                                           request.args.get("severity"), request.args.get("status"))]
+   131        80         27.0      0.3      0.6      return success(f"{len(results)} notification(s) match the search",
+   132        40          0.7      0.0      0.0                     {"criteria": dict(request.args), "count": len(results), "notifications": results})
+
+Total time: 4.08929 s
+File: /Users/omarobeid/eece435/Maya_Zeaiter-Zeinab_Harb-Omar_Obeid/notifications_service.py
+Function: _present at line 43
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    43                                           def _present(notification):
+    44     20000        361.4      0.0      8.8      data = notification.to_dict()
+    45     20000       3719.0      0.2     90.9      user = users.get_by_id(notification.user_id)
+    46     20000          5.1      0.0      0.1      data["username"] = user.username if user else None
+    47     20000          3.8      0.0      0.1      return data
+
+Total time: 0.136594 s
+File: /Users/omarobeid/eece435/Maya_Zeaiter-Zeinab_Harb-Omar_Obeid/models.py
+Function: NotificationRepository.filter at line 461
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   461                                               def filter(self, user_id=None, username=None, notification_type=None, severity=None, status=None):
+   462                                                   """Combine any of the filters with AND; every value is a bound parameter."""
+   463        40          0.0      0.0      0.0          clauses, params = [], []
+   464        40          0.0      0.0      0.0          if user_id is not None:
+   465                                                       clauses.append("user_id = ?")
+   466                                                       params.append(user_id)
+   467        40          0.0      0.0      0.0          if username is not None:
+   468                                                       clauses.append("user_id IN (SELECT user_id FROM users WHERE username = ? COLLATE NOCASE)")
+   469                                                       params.append(username)
+   470       200          0.0      0.0      0.0          for column, value in (("notification_type", notification_type), ("severity_level", severity),
+   471        40          0.0      0.0      0.0                                ("status", status)):
+   472       120          0.0      0.0      0.0              if value is not None:
+   473        80          0.0      0.0      0.0                  clauses.append(f"{column} = ?")
+   474        80          0.0      0.0      0.0                  params.append(value)
+   475        40          0.0      0.0      0.0          where = " WHERE " + " AND ".join(clauses) if clauses else ""
+   476        40         69.1      1.7     50.6          rows = self._query(f"SELECT * FROM notifications{where} ORDER BY notification_id DESC", tuple(params))
+   477        40         67.3      1.7     49.3          return [self._to_entity(r) for r in rows]
+

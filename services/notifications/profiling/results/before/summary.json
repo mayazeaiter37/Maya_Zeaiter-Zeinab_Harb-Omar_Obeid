@@ -1,0 +1,29 @@
+{
+  "service": "Notification and Alert Management",
+  "label": "before",
+  "environment": {
+    "python": "3.14.7",
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "processor": "arm"
+  },
+  "workload": {
+    "users": 2000,
+    "assets": 1000,
+    "incidents": 5000,
+    "description": "40 x GET /notifications/search?type=..&severity=.. (500 hits each) + 100 x GET /notifications/user/<id>, as admin"
+  },
+  "wall_time_ms": {
+    "median": 3689.07,
+    "min": 3643.54,
+    "max": 3870.65,
+    "runs": 5
+  },
+  "cprofile": {
+    "function_calls": 1519390,
+    "total_time_ms": 4048.4
+  },
+  "memory": {
+    "peak_rss_mib": 41.53,
+    "peak_python_alloc_mib": 0.99
+  }
+}

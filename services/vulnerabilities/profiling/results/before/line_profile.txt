@@ -1,0 +1,70 @@
+Timer unit: 0.001 s
+
+Total time: 2.16964 s
+File: /Users/omarobeid/eece435/Maya_Zeaiter-Zeinab_Harb-Omar_Obeid/vulnerabilities_service.py
+Function: search_vulnerabilities at line 131
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   131                                           @vulnerabilities_bp.route("/vulnerabilities/search", methods=["GET"])
+   132                                           @require_roles(ADMIN, ANALYST, AUDITOR, service=SERVICE)
+   133                                           def search_vulnerabilities():
+   134        40          0.0      0.0      0.0      allowed = ["cve", "severity", "asset", "status"]
+   135        40          1.2      0.0      0.1      unknown = sorted(set(request.args) - set(allowed))
+   136        40          0.0      0.0      0.0      if unknown:
+   137                                                   raise ApiError("Unknown search parameters", 400,
+   138                                                                  {p: f"Allowed parameters: {', '.join(allowed)}" for p in unknown})
+   139        40          0.2      0.0      0.0      if not request.args:
+   140                                                   raise ApiError(f"Provide at least one search parameter: {', '.join(allowed)}", 400)
+   141                                           
+   142        40          0.0      0.0      0.0      errors = {}
+   143        40          0.3      0.0      0.0      check_choice(errors, request.args, "severity", Vulnerability.SEVERITIES)
+   144        40          0.3      0.0      0.0      check_choice(errors, request.args, "status", Vulnerability.STATUS_FLOW)
+   145        40          0.2      0.0      0.0      if "cve" in request.args and not request.args["cve"].strip():
+   146                                                   errors["cve"] = "Cannot be empty"
+   147        40          0.4      0.0      0.0      asset = request.args.get("asset", "").strip()
+   148        40          0.2      0.0      0.0      if "asset" in request.args and not (asset.isdigit() and int(asset) > 0):
+   149                                                   errors["asset"] = "Must be a positive asset id"
+   150        40          0.0      0.0      0.0      raise_if_errors(errors)
+   151                                           
+   152        40          0.0      0.0      0.0      exact, partial = {}, {}
+   153        40          0.2      0.0      0.0      if "cve" in request.args:
+   154                                                   partial["cve_identifier"] = request.args["cve"].strip()
+   155        40          0.2      0.0      0.0      if "severity" in request.args:
+   156        40          0.2      0.0      0.0          exact["severity_level"] = request.args["severity"]
+   157        40          0.2      0.0      0.0      if "status" in request.args:
+   158        40          0.2      0.0      0.0          exact["status"] = request.args["status"]
+   159        40          0.2      0.0      0.0      if "asset" in request.args:
+   160                                                   exact["affected_asset_id"] = int(asset)
+   161                                           
+   162        40       2142.7     53.6     98.8      results = [_present(v) for v in vulnerabilities.search(exact, partial)]
+   163        80         22.7      0.3      1.0      return success(f"{len(results)} vulnerability record(s) match the search",
+   164        40          0.5      0.0      0.0                     {"criteria": dict(request.args), "count": len(results), "vulnerabilities": results})
+
+Total time: 5.47032 s
+File: /Users/omarobeid/eece435/Maya_Zeaiter-Zeinab_Harb-Omar_Obeid/vulnerabilities_service.py
+Function: get_all_vulnerabilities at line 122
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   122                                           @vulnerabilities_bp.route("/vulnerabilities", methods=["GET"])
+   123                                           @require_roles(ADMIN, ANALYST, AUDITOR, service=SERVICE)
+   124                                           def get_all_vulnerabilities():
+   125         5       5417.6   1083.5     99.0      all_vulnerabilities = [_present(v) for v in vulnerabilities.get_all()]
+   126        10         52.7      5.3      1.0      return success(f"{len(all_vulnerabilities)} vulnerability record(s) found",
+   127         5          0.0      0.0      0.0                     {"count": len(all_vulnerabilities), "vulnerabilities": all_vulnerabilities})
+
+Total time: 7.30065 s
+File: /Users/omarobeid/eece435/Maya_Zeaiter-Zeinab_Harb-Omar_Obeid/vulnerabilities_service.py
+Function: _present at line 41
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    41                                           def _present(vulnerability):
+    42     35000        730.9      0.0     10.0      data = vulnerability.to_dict()
+    43     35000       6533.3      0.2     89.5      asset = assets.get_by_id(vulnerability.affected_asset_id)
+    44     70000         16.7      0.0      0.2      data["affected_asset"] = ({"asset_id": asset.asset_id, "asset_name": asset.asset_name,
+    45     35000          5.9      0.0      0.1                                 "ip_address": asset.ip_address, "criticality_level": asset.criticality_level}
+    46     35000          7.2      0.0      0.1                                if asset else None)
+    47     35000          6.7      0.0      0.1      return data
+

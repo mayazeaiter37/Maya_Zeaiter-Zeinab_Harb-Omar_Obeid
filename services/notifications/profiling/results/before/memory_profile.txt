@@ -1,0 +1,72 @@
+Filename: /Users/omarobeid/eece435/Maya_Zeaiter-Zeinab_Harb-Omar_Obeid/notifications_service.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   101     44.6 MiB     33.6 MiB          40   @notifications_bp.route("/notifications/search", methods=["GET"])
+   102                                         @require_roles(ADMIN, ANALYST, AUDITOR, service=SERVICE)
+   103                                         def search_notifications():
+   104     44.6 MiB    -10.9 MiB          40       allowed = ["user", "type", "severity", "status"]
+   105     44.6 MiB    -10.9 MiB          40       unknown = sorted(set(request.args) - set(allowed))
+   106     44.6 MiB    -10.9 MiB          40       if unknown:
+   107                                                 raise ApiError("Unknown search parameters", 400,
+   108                                                                {p: f"Allowed parameters: {', '.join(allowed)}" for p in unknown})
+   109     44.6 MiB    -10.9 MiB          40       if not request.args:
+   110                                                 raise ApiError(f"Provide at least one search parameter: {', '.join(allowed)}", 400)
+   111                                         
+   112     44.6 MiB    -10.9 MiB          40       errors = {}
+   113     44.6 MiB    -10.9 MiB          40       check_choice(errors, request.args, "type", Notification.TYPES)
+   114     44.6 MiB    -10.9 MiB          40       check_choice(errors, request.args, "severity", Notification.SEVERITIES)
+   115     44.6 MiB    -10.9 MiB          40       check_choice(errors, request.args, "status", Notification.STATUSES)
+   116     44.6 MiB    -10.9 MiB          40       user = request.args.get("user", "").strip()
+   117     44.6 MiB    -10.9 MiB          40       if "user" in request.args and not user:
+   118                                                 errors["user"] = "Cannot be empty"
+   119     44.6 MiB    -10.9 MiB          40       raise_if_errors(errors)
+   120                                         
+   121     44.6 MiB    -10.9 MiB          40       user_id, username = (int(user), None) if user.isdigit() else (None, user or None)
+   122     44.6 MiB    -10.9 MiB          40       caller = g.current_user
+   123     44.6 MiB    -10.9 MiB          40       if caller["role"] not in SEE_ALL_ROLES:
+   124                                                 # analysts search inside their own inbox only
+   125                                                 if user and user_id != caller["user_id"] and (username or "").lower() != caller["username"].lower():
+   126                                                     deny("Security Analysts can only search their own notifications", SERVICE)
+   127                                                 user_id, username = caller["user_id"], None
+   128                                         
+   129     44.6 MiB 886601.1 MiB       20080       results = [_present(n) for n in notifications.filter(user_id, username, request.args.get("type"),
+   130     44.6 MiB    -10.9 MiB          40                                                            request.args.get("severity"), request.args.get("status"))]
+   131     44.6 MiB    -23.4 MiB          80       return success(f"{len(results)} notification(s) match the search",
+   132     44.6 MiB    -11.7 MiB          40                      {"criteria": dict(request.args), "count": len(results), "notifications": results})
+
+
+Filename: /Users/omarobeid/eece435/Maya_Zeaiter-Zeinab_Harb-Omar_Obeid/notifications_service.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+    43     44.6 MiB 886624.3 MiB       20000   def _present(notification):
+    44     44.6 MiB  -5520.6 MiB       20000       data = notification.to_dict()
+    45     44.6 MiB  -5520.9 MiB       20000       user = users.get_by_id(notification.user_id)
+    46     44.6 MiB  -5521.0 MiB       20000       data["username"] = user.username if user else None
+    47     44.6 MiB  -5521.0 MiB       20000       return data
+
+
+Filename: /Users/omarobeid/eece435/Maya_Zeaiter-Zeinab_Harb-Omar_Obeid/models.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   461     44.6 MiB   1773.3 MiB          40       def filter(self, user_id=None, username=None, notification_type=None, severity=None, status=None):
+   462                                                 """Combine any of the filters with AND; every value is a bound parameter."""
+   463     44.6 MiB    -10.9 MiB          40           clauses, params = [], []
+   464     44.6 MiB    -10.9 MiB          40           if user_id is not None:
+   465                                                     clauses.append("user_id = ?")
+   466                                                     params.append(user_id)
+   467     44.6 MiB    -10.9 MiB          40           if username is not None:
+   468                                                     clauses.append("user_id IN (SELECT user_id FROM users WHERE username = ? COLLATE NOCASE)")
+   469                                                     params.append(username)
+   470     44.6 MiB    -54.3 MiB         200           for column, value in (("notification_type", notification_type), ("severity_level", severity),
+   471     44.6 MiB    -10.9 MiB          40                                 ("status", status)):
+   472     44.6 MiB    -32.6 MiB         120               if value is not None:
+   473     44.6 MiB    -21.7 MiB          80                   clauses.append(f"{column} = ?")
+   474     44.6 MiB    -21.7 MiB          80                   params.append(value)
+   475     44.6 MiB    -10.9 MiB          40           where = " WHERE " + " AND ".join(clauses) if clauses else ""
+   476     44.6 MiB    -10.9 MiB          40           rows = self._query(f"SELECT * FROM notifications{where} ORDER BY notification_id DESC", tuple(params))
+   477     44.6 MiB  -5440.5 MiB       20040           return [self._to_entity(r) for r in rows]
+
+
