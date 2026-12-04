@@ -64,6 +64,14 @@
     {
       "key": "failed_delivery",
       "value": ""
+    },
+    {
+      "key": "forged_token",
+      "value": "forged.token.value"
+    },
+    {
+      "key": "wrong_provider_key",
+      "value": "wrong-key"
     }
   ],
   "item": [
@@ -430,7 +438,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer forged.token.value"
+                "value": "Bearer {{forged_token}}"
               }
             ],
             "url": "{{vuln_url}}/vulnerabilities"
@@ -1679,7 +1687,7 @@
               },
               {
                 "key": "Authorization",
-                "value": "Bearer wrong-key"
+                "value": "Bearer {{wrong_provider_key}}"
               }
             ],
             "url": "{{provider_url}}/v1/messages",
