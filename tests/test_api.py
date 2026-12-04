@@ -8,6 +8,7 @@ import unittest
 
 TMP_DB = os.path.join(tempfile.mkdtemp(), "test.db")
 os.environ["SECURITY_DB_PATH"] = TMP_DB
+os.environ.setdefault("APP_ENV", "testing")  # Sprint II: no rate limits / MFA enforcement in these API tests
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import seed  # noqa: E402
