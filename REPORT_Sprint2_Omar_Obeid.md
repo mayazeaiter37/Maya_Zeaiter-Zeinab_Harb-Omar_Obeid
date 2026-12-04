@@ -438,6 +438,62 @@ Caption: *Omar Obeid – Security Playbook and Response Automation – Enhanceme
 * MITRE CVE identifier format — https://www.cve.org/ResourcesSupport/AllResources/CNARules
 * Postman — https://learning.postman.com
 
+## Evidence index (Omar Obeid)
+
+The screenshots are in `evidence/omar_sprint2_screenshots/`. Insert each one in the Word report beside its section, with this caption:
+
+| File | Caption |
+|---|---|
+| `01_vulnerabilities_make_help.png` | *Omar Obeid – Vulnerability Management – Req 1 Build – make help - Makefile targets* |
+| `02_vulnerabilities_make_build.png` | *Omar Obeid – Vulnerability Management – Req 1 Build – make build - PyBuilder build successful* |
+| `03_vulnerabilities_make_package.png` | *Omar Obeid – Vulnerability Management – Req 1 Build – make package - wheel and sdist produced* |
+| `04_vulnerabilities_generated_setup_py.png` | *Omar Obeid – Vulnerability Management – Req 1 Build – contents of the generated setup.py* |
+| `05_vulnerabilities_make_clean.png` | *Omar Obeid – Vulnerability Management – Req 1 Build – make clean removes build output* |
+| `06_vulnerabilities_make_test.png` | *Omar Obeid – Vulnerability Management – Req 2 Pytest – make test - passed/failed/skipped counts* |
+| `07_vulnerabilities_make_coverage.png` | *Omar Obeid – Vulnerability Management – Req 4 Coverage – make coverage - line and branch coverage* |
+| `08a_vulnerabilities_profiling_comparison_cprofile_before.png` | *Omar Obeid – Vulnerability Management – Req 4 Profiling – before/after comparison and cProfile before optimization* |
+| `08b_vulnerabilities_cprofile_after.png` | *Omar Obeid – Vulnerability Management – Req 4 Profiling – cProfile after optimization* |
+| `08c_vulnerabilities_line_profile_before.png` | *Omar Obeid – Vulnerability Management – Req 4 Profiling – line_profiler before optimization* |
+| `08d_vulnerabilities_line_profile_after.png` | *Omar Obeid – Vulnerability Management – Req 4 Profiling – line_profiler after optimization* |
+| `08e_vulnerabilities_memory_profile.png` | *Omar Obeid – Vulnerability Management – Req 4 Profiling – memory_profiler (after)* |
+| `11_notifications_make_help.png` | *Omar Obeid – Notification and Alert Management – Req 1 Build – make help - Makefile targets* |
+| `12_notifications_make_build.png` | *Omar Obeid – Notification and Alert Management – Req 1 Build – make build - PyBuilder build successful* |
+| `13_notifications_make_package.png` | *Omar Obeid – Notification and Alert Management – Req 1 Build – make package - wheel and sdist produced* |
+| `14_notifications_generated_setup_py.png` | *Omar Obeid – Notification and Alert Management – Req 1 Build – contents of the generated setup.py* |
+| `15_notifications_make_clean.png` | *Omar Obeid – Notification and Alert Management – Req 1 Build – make clean removes build output* |
+| `16_notifications_make_test.png` | *Omar Obeid – Notification and Alert Management – Req 2 Pytest – make test - passed/failed/skipped counts* |
+| `17_notifications_make_coverage.png` | *Omar Obeid – Notification and Alert Management – Req 4 Coverage – make coverage - line and branch coverage* |
+| `18a_notifications_profiling_comparison_cprofile_before.png` | *Omar Obeid – Notification and Alert Management – Req 4 Profiling – before/after comparison and cProfile before optimization* |
+| `18b_notifications_cprofile_after.png` | *Omar Obeid – Notification and Alert Management – Req 4 Profiling – cProfile after optimization* |
+| `18c_notifications_line_profile_before.png` | *Omar Obeid – Notification and Alert Management – Req 4 Profiling – line_profiler before optimization* |
+| `18d_notifications_line_profile_after.png` | *Omar Obeid – Notification and Alert Management – Req 4 Profiling – line_profiler after optimization* |
+| `18e_notifications_memory_profile.png` | *Omar Obeid – Notification and Alert Management – Req 4 Profiling – memory_profiler (after)* |
+| `19_notifications_tests_with_live_provider.png` | *Omar Obeid – Notification and Alert Management – Req 2 Pytest – tests against the live provider container - 41 passed* |
+| `21_playbooks_make_help.png` | *Omar Obeid – Security Playbook and Response Automation – Req 1 Build – make help - Makefile targets* |
+| `22_playbooks_make_build.png` | *Omar Obeid – Security Playbook and Response Automation – Req 1 Build – make build - PyBuilder build successful* |
+| `23_playbooks_make_package.png` | *Omar Obeid – Security Playbook and Response Automation – Req 1 Build – make package - wheel and sdist produced* |
+| `24_playbooks_generated_setup_py.png` | *Omar Obeid – Security Playbook and Response Automation – Req 1 Build – contents of the generated setup.py* |
+| `25_playbooks_make_clean.png` | *Omar Obeid – Security Playbook and Response Automation – Req 1 Build – make clean removes build output* |
+| `26_playbooks_make_test.png` | *Omar Obeid – Security Playbook and Response Automation – Req 2 Pytest – make test - passed/failed/skipped counts* |
+| `27_playbooks_make_coverage.png` | *Omar Obeid – Security Playbook and Response Automation – Req 4 Coverage – make coverage - line and branch coverage* |
+| `28a_playbooks_profiling_comparison_cprofile_before.png` | *Omar Obeid – Security Playbook and Response Automation – Req 4 Profiling – before/after comparison and cProfile before optimization* |
+| `28b_playbooks_cprofile_after.png` | *Omar Obeid – Security Playbook and Response Automation – Req 4 Profiling – cProfile after optimization* |
+| `28c_playbooks_line_profile_before.png` | *Omar Obeid – Security Playbook and Response Automation – Req 4 Profiling – line_profiler before optimization* |
+| `28d_playbooks_line_profile_after.png` | *Omar Obeid – Security Playbook and Response Automation – Req 4 Profiling – line_profiler after optimization* |
+| `28e_playbooks_memory_profile.png` | *Omar Obeid – Security Playbook and Response Automation – Req 4 Profiling – memory_profiler (after)* |
+| `31_docker_compose_up_build.png` | *Omar Obeid – Services 7–9 – Req 3 Docker – docker compose up --build: images built and containers started* |
+| `32_docker_images.png` | *Omar Obeid – Services 7–9 – Req 3 Docker – built images* |
+| `33_docker_compose_ps_ports.png` | *Omar Obeid – Services 7–9 – Req 3 Docker – docker compose ps: containers healthy on ports 5107-5110* |
+| `34_docker_logs.png` | *Omar Obeid – Services 7–9 – Req 3 Docker – container logs* |
+| `35_docker_stop_restart_playbooks.png` | *Omar Obeid – Services 7–9 – Req 3 Docker – stop and restart of the playbooks container* |
+| `36_docker_secnet_networking.png` | *Omar Obeid – Services 7–9 – Req 3 Docker – containers communicating on secnet* |
+| `37_docker_volume_persistence.png` | *Omar Obeid – Services 7–9 – Req 3 Docker – data persists in the secir-data volume after the container is recreated* |
+| `38_docker_no_secret_in_image.png` | *Omar Obeid – Services 7–9 – Req 3 Docker – no secret in the image; secrets mounted at /run/secrets* |
+| `39a_dockerfiles.png` | *Omar Obeid – Services 7–9 – Req 3 Docker – Dockerfiles* |
+| `39b_docker_compose_services_7_9.png` | *Omar Obeid – Services 7–9 – Req 3 Docker – docker-compose configuration for Services 7-9* |
+
+The Postman screenshots (Req 5 and the three enhancements) still need to be taken. Run `postman/Omar_Obeid_Sprint2.postman_collection.json` in order, starting with folder 0.
+
 ## AI usage disclosure
 
 I used an AI coding assistant (Claude) to help write and review code, tests and this draft. I reviewed every change, ran all builds, tests, containers and profiles myself, and every number above comes from my own runs.
