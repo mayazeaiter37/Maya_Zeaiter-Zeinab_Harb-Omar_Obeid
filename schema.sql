@@ -198,3 +198,98 @@ CREATE TABLE IF NOT EXISTS notification_deliveries (
     created_date        TEXT NOT NULL DEFAULT (datetime('now')),
     updated_date        TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- ================================================================ Sprint II additions (Zeinab Harb)
+
+-- ---------------------------------------------------------------- External threat-intelligence feed (Service 4)
+-- One row per feed synchronisation attempt, successful or not.
+CREATE TABLE IF NOT EXISTS threat_feed_imports (
+    import_id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    feed_name           TEXT NOT NULL,
+    feed_url            TEXT NOT NULL,
+    started_at          TEXT NOT NULL DEFAULT (datetime('now')),
+    status              TEXT NOT NULL CHECK (status IN ('Success', 'Partial', 'Failed')),
+    indicators_received INTEGER NOT NULL DEFAULT 0,
+    indicators_added    INTEGER NOT NULL DEFAULT 0,
+    indicators_enriched INTEGER NOT NULL DEFAULT 0,
+    indicators_rejected INTEGER NOT NULL DEFAULT 0,
+    duration_ms         INTEGER,
+    error_message       TEXT,
+    requested_by        INTEGER REFERENCES users(user_id) ON DELETE SET NULL
+);
+
+-- Extra context the feed knows about an indicator (one row per threat and feed).
+CREATE TABLE IF NOT EXISTS threat_enrichments (
+    enrichment_id  INTEGER PRIMARY KEY AUTOINCREMENT,
+    threat_id      INTEGER NOT NULL REFERENCES threats(threat_id) ON DELETE CASCADE,
+    feed_name      TEXT NOT NULL,
+    confidence     INTEGER CHECK (confidence BETWEEN 0 AND 100),
+    tags           TEXT,
+    first_seen     TEXT,
+    last_seen      TEXT,
+    feed_reference TEXT,
+    import_id      INTEGER REFERENCES threat_feed_imports(import_id) ON DELETE SET NULL,
+    updated_at     TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (threat_id, feed_name)
+);
+
+-- ---------------------------------------------------------------- Report caching (Service 6)
+-- A counter per table, bumped by triggers on every change. A cached report stays valid only while the
+-- counters of the tables it reads are unchanged, so any insert/update/delete clears it automatically,
+-- even when the change is made by another service container sharing the database volume.
+CREATE TABLE IF NOT EXISTS data_versions (
+    table_name TEXT PRIMARY KEY,
+    version    INTEGER NOT NULL DEFAULT 0
+);
+INSERT OR IGNORE INTO data_versions (table_name, version) VALUES
+    ('users', 0), ('assets', 0), ('incidents', 0), ('threats', 0), ('logs', 0), ('vulnerabilities', 0);
+CREATE TRIGGER IF NOT EXISTS trg_users_insert_version AFTER INSERT ON users
+BEGIN UPDATE data_versions SET version = version + 1 WHERE table_name = 'users'; END;
+CREATE TRIGGER IF NOT EXISTS trg_users_update_version AFTER UPDATE ON users
+BEGIN UPDATE data_versions SET version = version + 1 WHERE table_name = 'users'; END;
+CREATE TRIGGER IF NOT EXISTS trg_users_delete_version AFTER DELETE ON users
+BEGIN UPDATE data_versions SET version = version + 1 WHERE table_name = 'users'; END;
+CREATE TRIGGER IF NOT EXISTS trg_assets_insert_version AFTER INSERT ON assets
+BEGIN UPDATE data_versions SET version = version + 1 WHERE table_name = 'assets'; END;
+CREATE TRIGGER IF NOT EXISTS trg_assets_update_version AFTER UPDATE ON assets
+BEGIN UPDATE data_versions SET version = version + 1 WHERE table_name = 'assets'; END;
+CREATE TRIGGER IF NOT EXISTS trg_assets_delete_version AFTER DELETE ON assets
+BEGIN UPDATE data_versions SET version = version + 1 WHERE table_name = 'assets'; END;
+CREATE TRIGGER IF NOT EXISTS trg_incidents_insert_version AFTER INSERT ON incidents
+BEGIN UPDATE data_versions SET version = version + 1 WHERE table_name = 'incidents'; END;
+CREATE TRIGGER IF NOT EXISTS trg_incidents_update_version AFTER UPDATE ON incidents
+BEGIN UPDATE data_versions SET version = version + 1 WHERE table_name = 'incidents'; END;
+CREATE TRIGGER IF NOT EXISTS trg_incidents_delete_version AFTER DELETE ON incidents
+BEGIN UPDATE data_versions SET version = version + 1 WHERE table_name = 'incidents'; END;
+CREATE TRIGGER IF NOT EXISTS trg_threats_insert_version AFTER INSERT ON threats
+BEGIN UPDATE data_versions SET version = version + 1 WHERE table_name = 'threats'; END;
+CREATE TRIGGER IF NOT EXISTS trg_threats_update_version AFTER UPDATE ON threats
+BEGIN UPDATE data_versions SET version = version + 1 WHERE table_name = 'threats'; END;
+CREATE TRIGGER IF NOT EXISTS trg_threats_delete_version AFTER DELETE ON threats
+BEGIN UPDATE data_versions SET version = version + 1 WHERE table_name = 'threats'; END;
+CREATE TRIGGER IF NOT EXISTS trg_logs_insert_version AFTER INSERT ON logs
+BEGIN UPDATE data_versions SET version = version + 1 WHERE table_name = 'logs'; END;
+CREATE TRIGGER IF NOT EXISTS trg_logs_update_version AFTER UPDATE ON logs
+BEGIN UPDATE data_versions SET version = version + 1 WHERE table_name = 'logs'; END;
+CREATE TRIGGER IF NOT EXISTS trg_logs_delete_version AFTER DELETE ON logs
+BEGIN UPDATE data_versions SET version = version + 1 WHERE table_name = 'logs'; END;
+CREATE TRIGGER IF NOT EXISTS trg_vulnerabilities_insert_version AFTER INSERT ON vulnerabilities
+BEGIN UPDATE data_versions SET version = version + 1 WHERE table_name = 'vulnerabilities'; END;
+CREATE TRIGGER IF NOT EXISTS trg_vulnerabilities_update_version AFTER UPDATE ON vulnerabilities
+BEGIN UPDATE data_versions SET version = version + 1 WHERE table_name = 'vulnerabilities'; END;
+CREATE TRIGGER IF NOT EXISTS trg_vulnerabilities_delete_version AFTER DELETE ON vulnerabilities
+BEGIN UPDATE data_versions SET version = version + 1 WHERE table_name = 'vulnerabilities'; END;
+
+-- ---------------------------------------------------------------- Indexes on high-use fields (Database Indexing)
+-- Justified with EXPLAIN QUERY PLAN and timings in services/reports/profiling/index_benchmark.py
+CREATE INDEX IF NOT EXISTS idx_threats_severity        ON threats (severity_level);
+CREATE INDEX IF NOT EXISTS idx_threats_date_added      ON threats (date_added);
+CREATE INDEX IF NOT EXISTS idx_logs_timestamp          ON logs (timestamp);
+CREATE INDEX IF NOT EXISTS idx_logs_user               ON logs (user_id);
+CREATE INDEX IF NOT EXISTS idx_logs_action             ON logs (action_performed);
+CREATE INDEX IF NOT EXISTS idx_logs_severity           ON logs (severity_level);
+CREATE INDEX IF NOT EXISTS idx_logs_service            ON logs (related_service);
+CREATE INDEX IF NOT EXISTS idx_incidents_status_sev    ON incidents (status, severity);
+CREATE INDEX IF NOT EXISTS idx_incidents_creation_date ON incidents (creation_date);
+CREATE INDEX IF NOT EXISTS idx_vulns_cve               ON vulnerabilities (cve_identifier);
+CREATE INDEX IF NOT EXISTS idx_vulns_severity_status   ON vulnerabilities (severity_level, status);
