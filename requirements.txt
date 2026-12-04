@@ -6,3 +6,5 @@ werkzeug==3.1.9
 pyotp==2.12.4
 python-dotenv==1.2.4
 gunicorn==27.0.1
+# Threat Intelligence external feed client (Zeinab Harb)
+requests==2.32.5

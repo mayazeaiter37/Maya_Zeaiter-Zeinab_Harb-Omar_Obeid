@@ -2,8 +2,10 @@
 # Zeinab Harb
 from flask import Blueprint, g, request
 
+import threat_feed
 from common import (ADMIN, ANALYST, AUDITOR, ApiError, get_json_body, require_roles, set_developer, success,
                     write_log)
+from database import connect_to_db
 from models import Threat, ThreatRepository
 from validators import (check_choice, check_string, clean_str, normalize_threat_value, raise_if_errors,
                         reject_unknown_fields, require_fields)
@@ -164,3 +166,69 @@ def delete_threat(threat_id):
               "Warning", SERVICE)
     return success(f"Threat indicator {threat_id} deleted successfully",
                    {"deleted_threat_id": threat_id, "deleted_threat": threat.to_dict()})
+
+
+# ================================================================ Sprint II: External Threat-Intelligence Feed
+# (Zeinab Harb) The client chooses a feed by name from the configured allow-list; it can never pass a URL.
+@threats_bp.route("/threats/feed/sync", methods=["POST"])
+@require_roles(ADMIN, service=SERVICE)
+def sync_threat_feed():
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        raise ApiError("Request body must be a JSON object", 400)
+    reject_unknown_fields(data, ["feed", "timeout_seconds"])
+    feeds = threat_feed.configured_feeds()
+    if not feeds:
+        raise ApiError("No threat feed is configured (THREAT_FEEDS)", 503)
+    feed_name = data.get("feed", next(iter(feeds)))
+    errors = {}
+    if feed_name not in feeds:
+        errors["feed"] = f"Unknown feed. Configured feeds: {', '.join(feeds)}"
+    timeout = data.get("timeout_seconds")
+    if timeout is not None and (isinstance(timeout, bool) or not isinstance(timeout, (int, float))
+                                or not 0.1 <= timeout <= 30):
+        errors["timeout_seconds"] = "Must be a number between 0.1 and 30"
+    raise_if_errors(errors)
+
+    user = g.current_user
+    try:
+        result = threat_feed.sync(feed_name, user["user_id"], timeout)
+    except threat_feed.FeedError as e:
+        write_log(user["user_id"], "THREAT_FEED_FAILED",
+                  f"Sync of feed '{feed_name}' failed ({e.kind}): {e.message} (import {e.import_id})", "Error", SERVICE)
+        raise ApiError(e.message, e.status_code, {"feed": feed_name, "failure": e.kind, "import_id": e.import_id})
+
+    write_log(user["user_id"], "THREAT_FEED_SYNCED",
+              f"Feed '{feed_name}' import {result['import_id']}: {result['received']} received, "
+              f"{result['added']} added, {result['enriched']} enriched, {result['rejected']} rejected",
+              "Warning" if result["rejected"] else "Information", SERVICE)
+    return success(f"Threat feed '{feed_name}' synchronised: {result['added']} added, "
+                   f"{result['enriched']} enriched, {result['rejected']} rejected", result)
+
+
+@threats_bp.route("/threats/feed/imports", methods=["GET"])
+@require_roles(ADMIN, AUDITOR, service=SERVICE)
+def list_feed_imports():
+    conn = connect_to_db()
+    try:
+        rows = [dict(r) for r in conn.execute("SELECT * FROM threat_feed_imports ORDER BY import_id DESC")]
+    finally:
+        conn.close()
+    return success(f"{len(rows)} feed import(s) recorded", {"count": len(rows), "imports": rows,
+                                                           "configured_feeds": list(threat_feed.configured_feeds())})
+
+
+@threats_bp.route("/threats/<int:threat_id>/enrichment", methods=["GET"])
+@require_roles(ADMIN, ANALYST, AUDITOR, service=SERVICE)
+def get_threat_enrichment(threat_id):
+    threat = _get_threat_or_404(threat_id)
+    conn = connect_to_db()
+    try:
+        rows = [dict(r) for r in conn.execute(
+            "SELECT feed_name, confidence, tags, first_seen, last_seen, feed_reference, import_id, updated_at "
+            "FROM threat_enrichments WHERE threat_id = ? ORDER BY feed_name", (threat_id,))]
+    finally:
+        conn.close()
+    message = (f"{len(rows)} feed enrichment(s) for threat {threat_id}" if rows
+               else f"Threat {threat_id} has no feed enrichment yet")
+    return success(message, {"threat": threat.to_dict(), "enrichments": rows})
