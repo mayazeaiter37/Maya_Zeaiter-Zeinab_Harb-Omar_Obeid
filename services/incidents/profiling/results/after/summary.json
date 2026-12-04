@@ -13,17 +13,17 @@
     "description": "5 x GET /incidents (5000 incidents, each with reporter and assigned analyst usernames)"
   },
   "wall_time_ms": {
-    "median": 399.38,
-    "min": 392.3,
-    "max": 407.6,
+    "median": 381.08,
+    "min": 376.48,
+    "max": 388.61,
     "runs": 3
   },
   "cprofile": {
     "function_calls": 567248,
-    "total_time_ms": 542.61
+    "total_time_ms": 543.14
   },
   "memory": {
-    "peak_rss_mib": 124.39,
+    "peak_rss_mib": 117.72,
     "peak_python_alloc_mib": 12.44
   }
 }

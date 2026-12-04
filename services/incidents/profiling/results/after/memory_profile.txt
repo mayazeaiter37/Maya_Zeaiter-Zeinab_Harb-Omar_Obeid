@@ -2,30 +2,30 @@ Filename: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/incidents
 
 Line #    Mem usage    Increment  Occurrences   Line Contents
 =============================================================
-   113    131.7 MiB    124.7 MiB           5   @incidents_bp.route("/incidents", methods=["GET"])
+   113    125.9 MiB    119.2 MiB           5   @incidents_bp.route("/incidents", methods=["GET"])
    114                                         @require_roles(ADMIN, AUDITOR, service=SERVICE)
    115                                         def get_all_incidents():
-   116    131.7 MiB     -1.1 MiB           5       rows = incidents.get_all()
-   117    131.7 MiB -11216.5 MiB       50025       usernames = users.usernames_for([i.reporter_id for i in rows] + [i.assigned_analyst_id for i in rows])
-   118    131.7 MiB 3260602.1 MiB       25015       all_incidents = [_present(i, usernames) for i in rows]
-   119    132.6 MiB      4.2 MiB          10       return success(f"{len(all_incidents)} incident(s) found",
-   120    131.7 MiB     -5.1 MiB           5                      {"count": len(all_incidents), "incidents": all_incidents})
+   116    125.9 MiB     -1.9 MiB           5       rows = incidents.get_all()
+   117    125.9 MiB -19501.9 MiB       50025       usernames = users.usernames_for([i.reporter_id for i in rows] + [i.assigned_analyst_id for i in rows])
+   118    125.9 MiB 3133744.2 MiB       25015       all_incidents = [_present(i, usernames) for i in rows]
+   119    126.9 MiB      1.1 MiB          10       return success(f"{len(all_incidents)} incident(s) found",
+   120    125.9 MiB     -5.9 MiB           5                      {"count": len(all_incidents), "incidents": all_incidents})
 
 
 Filename: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/incidents_service.py
 
 Line #    Mem usage    Increment  Occurrences   Line Contents
 =============================================================
-    47    131.7 MiB 3260605.5 MiB       25000   def _present(incident, usernames=None):
+    47    125.9 MiB 3133750.0 MiB       25000   def _present(incident, usernames=None):
     48                                             """Incident plus reporter/analyst usernames. Lists pass a preloaded {user_id: username} map
     49                                             (Sprint II optimization: one query for all users instead of two queries per incident)."""
-    50    131.7 MiB  -5605.5 MiB       25000       data = incident.to_dict()
-    51    131.7 MiB  -5605.5 MiB       25000       if usernames is None:
+    50    125.9 MiB  -9746.1 MiB       25000       data = incident.to_dict()
+    51    125.9 MiB  -9746.1 MiB       25000       if usernames is None:
     52                                                 data["reporter_username"] = _username(incident.reporter_id)
     53                                                 data["assigned_analyst_username"] = _username(incident.assigned_analyst_id)
     54                                             else:
-    55    131.7 MiB  -5605.5 MiB       25000           data["reporter_username"] = usernames.get(incident.reporter_id)
-    56    131.7 MiB  -5605.5 MiB       25000           data["assigned_analyst_username"] = usernames.get(incident.assigned_analyst_id)
-    57    131.7 MiB  -5605.5 MiB       25000       return data
+    55    125.9 MiB  -9746.1 MiB       25000           data["reporter_username"] = usernames.get(incident.reporter_id)
+    56    125.9 MiB  -9746.1 MiB       25000           data["assigned_analyst_username"] = usernames.get(incident.assigned_analyst_id)
+    57    125.9 MiB  -9746.1 MiB       25000       return data
 
 

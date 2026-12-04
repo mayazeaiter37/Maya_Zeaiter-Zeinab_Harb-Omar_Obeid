@@ -13,17 +13,17 @@
     "description": "4 x GET /assets/<id> for the 50 assets that have 100 related incidents each (200 requests)"
   },
   "wall_time_ms": {
-    "median": 622.71,
-    "min": 618.06,
-    "max": 630.52,
+    "median": 562.51,
+    "min": 539.48,
+    "max": 568.89,
     "runs": 5
   },
   "cprofile": {
     "function_calls": 288803,
-    "total_time_ms": 757.44
+    "total_time_ms": 665.51
   },
   "memory": {
-    "peak_rss_mib": 82.06,
+    "peak_rss_mib": 82.38,
     "peak_python_alloc_mib": 0.19
   }
 }

@@ -13,17 +13,17 @@
     "description": "20 x GET /users (2000 users each) + 200 x GET /users/<username>, as a Security Administrator"
   },
   "wall_time_ms": {
-    "median": 709.07,
-    "min": 704.41,
-    "max": 787.43,
+    "median": 677.18,
+    "min": 657.7,
+    "max": 796.2,
     "runs": 5
   },
   "cprofile": {
     "function_calls": 996405,
-    "total_time_ms": 1007.19
+    "total_time_ms": 1028.7
   },
   "memory": {
-    "peak_rss_mib": 93.17,
+    "peak_rss_mib": 84.43,
     "peak_python_alloc_mib": 4.65
   }
 }

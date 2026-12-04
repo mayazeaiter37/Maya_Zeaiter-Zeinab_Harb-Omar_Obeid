@@ -1,7 +1,7 @@
 Before/after comparison - Incident Management
 Metric                                Before       After    Change
-Median wall time (ms)               21137.44      399.38    -98.1%
+Median wall time (ms)               21137.44      381.08    -98.2%
 cProfile function calls              5681848      567248    -90.0%
-cProfile total time (ms)            22913.33      542.61    -97.6%
+cProfile total time (ms)            22913.33      543.14    -97.6%
 Peak Python allocations (MiB)          11.77       12.44     +5.7%
-Peak process RSS (MiB)                109.51      124.39    +13.6%
+Peak process RSS (MiB)                109.51      117.72     +7.5%

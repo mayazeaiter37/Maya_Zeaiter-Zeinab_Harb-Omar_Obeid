@@ -1,7 +1,7 @@
 Before/after comparison - Users and Identity Management
 Metric                                Before       After    Change
-Median wall time (ms)                1143.66      709.07    -38.0%
+Median wall time (ms)                1143.66      677.18    -40.8%
 cProfile function calls              6503805      996405    -84.7%
-cProfile total time (ms)             3446.68     1007.19    -70.8%
+cProfile total time (ms)             3446.68      1028.7    -70.2%
 Peak Python allocations (MiB)           4.66        4.65     -0.2%
-Peak process RSS (MiB)                 90.49       93.17     +3.0%
+Peak process RSS (MiB)                 90.49       84.43     -6.7%

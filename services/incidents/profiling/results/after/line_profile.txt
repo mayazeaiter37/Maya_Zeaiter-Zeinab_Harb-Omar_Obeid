@@ -1,6 +1,6 @@
 Timer unit: 0.001 s
 
-Total time: 0.624611 s
+Total time: 0.611826 s
 File: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/incidents_service.py
 Function: get_all_incidents at line 113
 
@@ -9,13 +9,13 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
    113                                           @incidents_bp.route("/incidents", methods=["GET"])
    114                                           @require_roles(ADMIN, AUDITOR, service=SERVICE)
    115                                           def get_all_incidents():
-   116         5        262.1     52.4     42.0      rows = incidents.get_all()
-   117         5         54.8     11.0      8.8      usernames = users.usernames_for([i.reporter_id for i in rows] + [i.assigned_analyst_id for i in rows])
-   118         5        210.1     42.0     33.6      all_incidents = [_present(i, usernames) for i in rows]
-   119        10         97.7      9.8     15.6      return success(f"{len(all_incidents)} incident(s) found",
+   116         5        255.3     51.1     41.7      rows = incidents.get_all()
+   117         5         52.2     10.4      8.5      usernames = users.usernames_for([i.reporter_id for i in rows] + [i.assigned_analyst_id for i in rows])
+   118         5        207.3     41.5     33.9      all_incidents = [_present(i, usernames) for i in rows]
+   119        10         96.9      9.7     15.8      return success(f"{len(all_incidents)} incident(s) found",
    120         5          0.0      0.0      0.0                     {"count": len(all_incidents), "incidents": all_incidents})
 
-Total time: 0.188245 s
+Total time: 0.185773 s
 File: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/incidents_service.py
 Function: _present at line 47
 
@@ -24,12 +24,12 @@ Line #      Hits         Time  Per Hit   % Time  Line Contents
     47                                           def _present(incident, usernames=None):
     48                                               """Incident plus reporter/analyst usernames. Lists pass a preloaded {user_id: username} map
     49                                               (Sprint II optimization: one query for all users instead of two queries per incident)."""
-    50     25000        158.4      0.0     84.1      data = incident.to_dict()
-    51     25000          4.2      0.0      2.2      if usernames is None:
+    50     25000        159.5      0.0     85.9      data = incident.to_dict()
+    51     25000          4.3      0.0      2.3      if usernames is None:
     52                                                   data["reporter_username"] = _username(incident.reporter_id)
     53                                                   data["assigned_analyst_username"] = _username(incident.assigned_analyst_id)
     54                                               else:
-    55     25000         13.1      0.0      7.0          data["reporter_username"] = usernames.get(incident.reporter_id)
-    56     25000          8.7      0.0      4.6          data["assigned_analyst_username"] = usernames.get(incident.assigned_analyst_id)
-    57     25000          3.8      0.0      2.0      return data
+    55     25000          9.5      0.0      5.1          data["reporter_username"] = usernames.get(incident.reporter_id)
+    56     25000          8.6      0.0      4.6          data["assigned_analyst_username"] = usernames.get(incident.assigned_analyst_id)
+    57     25000          3.9      0.0      2.1      return data
 
