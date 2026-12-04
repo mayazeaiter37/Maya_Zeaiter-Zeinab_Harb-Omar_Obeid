@@ -449,3 +449,41 @@ Copy `services/users/` to `services/<name>/` and change:
 6. `profiling/profile_service.py` — your workload and line-profile targets.
 7. `docker-compose.yml` — copy the `users-service` block under your name with your port.
 Your blueprints already call `set_developer(...)`, so every response (including errors) shows your name.
+
+## Services 7–9 (Omar Obeid)
+
+| Service | Folder | Port | Image |
+|---|---|---|---|
+| 7 Vulnerability Management | `services/vulnerabilities` | 5107 | `secir/vulnerabilities-service:2.0.0` |
+| 8 Notification and Alert Management | `services/notifications` | 5108 | `secir/notifications-service:2.0.0` |
+| 9 Security Playbook and Response Automation | `services/playbooks` | 5109 | `secir/playbooks-service:2.0.0` |
+| Mock third-party email provider | `services/notifications/mock_provider` | 5110 | `secir/notify-provider:1.0.0` |
+
+```bash
+python scripts/rotate_provider_key.py --init     # creates secrets/notify_provider_api_key.txt (git-ignored)
+cd services/vulnerabilities                       # or services/notifications, services/playbooks
+make test | make coverage | make build | make package | make profile | make run
+docker compose up -d --build vulnerabilities-service notifications-service playbooks-service notify-provider
+```
+
+### Enhancements (Omar Obeid)
+
+1. **Incomplete Workflow Alerts (Service 9, notifies through Service 8)**: a trigger records when every response action became Pending (`response_action_tracking`). `POST /playbooks/alerts/scan {threshold_minutes?}` (admin) finds actions still Pending after `WORKFLOW_ALERT_THRESHOLD_MINUTES` (default 1440). It notifies the assigned user, or the playbook creator when the step is unassigned. `workflow_alerts` has `UNIQUE(action_id)` and each alert row is claimed before the notification is sent, so an action is alerted only once, even if two scans run at the same time. The playbooks container also scans every `WORKFLOW_ALERT_SCAN_INTERVAL_SECONDS`; `python workflow_alerts.py` does the same from cron. `GET /playbooks/alerts` (admin, auditor) lists the alerts that were sent.
+2. **Third-Party Notification Provider (Services 7–8)**: creating a vulnerability as Critical, or raising one to Critical, emails the asset owner through an HTTP provider (`notification_provider.py`; in Docker this is the `notify-provider` container on `secnet`).
+   * **Delivery records:** each email is stored in `notification_deliveries` with status `Sent`/`Failed`/`Skipped`, the number of attempts, the provider message id and the error.
+   * **Retries:** timeouts, connection errors and 5xx answers are retried with exponential backoff (`NOTIFY_PROVIDER_MAX_ATTEMPTS`, `NOTIFY_PROVIDER_TIMEOUT_SECONDS`). A 401 or 400 answer is not retried.
+   * **Outages:** a provider outage never fails the vulnerability request.
+   * **Endpoints:** `GET /notifications/provider`, `GET /notifications/deliveries[?status=]`, `GET /notifications/deliveries/{id}`, and `POST /notifications/deliveries/{id}/retry` (503 while the provider is down, 409 once the delivery is Sent).
+   * **Credentials:** the API key is the Docker secret `notify_provider_api_key`. Only its fingerprint is ever shown. Replace it with `python scripts/rotate_provider_key.py`.
+3. **Security Response Recommendation (Service 9)**: `POST /playbooks/recommendations` takes `{vulnerability_id}`, `{incident_id}` or `{severity, cvss_score, asset_id, incident_category}`. It returns:
+   * a remediation priority P1–P4, with a score, a remediate-by date and the rule-by-rule rationale (CVSS × asset criticality, asset status, other open vulnerabilities and incidents);
+   * the best-matching playbook and alternatives, scored on category, severity and whether the playbook has steps.
+
+### Optimizations (Omar Obeid)
+| Service | Change | Median time of the profiling workload |
+|---|---|---|
+| Vulnerabilities | list/search: filters + asset summary in one `LEFT JOIN` query instead of 1 asset query per row | 6460 → 284 ms (−95.6%) |
+| Notifications | search: username joined in the same query instead of 1 user query per row | 3689 → 258 ms (−93.0%) |
+| Playbooks | `GET /playbooks/{id}` and `GET /playbooks`: playbook + actions in one `LEFT JOIN` | 555 → 205 ms (−63.1%) |
+
+Postman: `postman/Omar_Obeid_Sprint2.postman_collection.json`. Run folder 0 first, and set `provider_key` locally, never in git.
