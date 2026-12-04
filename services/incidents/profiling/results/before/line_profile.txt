@@ -1,0 +1,37 @@
+Timer unit: 0.001 s
+
+Total time: 23.1634 s
+File: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/incidents_service.py
+Function: get_all_incidents at line 107
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   107                                           @incidents_bp.route("/incidents", methods=["GET"])
+   108                                           @require_roles(ADMIN, AUDITOR, service=SERVICE)
+   109                                           def get_all_incidents():
+   110         5      23071.0   4614.2     99.6      all_incidents = [_present(i) for i in incidents.get_all()]
+   111        10         92.4      9.2      0.4      return success(f"{len(all_incidents)} incident(s) found",
+   112         5          0.0      0.0      0.0                     {"count": len(all_incidents), "incidents": all_incidents})
+
+Total time: 22.8025 s
+File: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/incidents_service.py
+Function: _present at line 47
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    47                                           def _present(incident):
+    48     25000       1750.4      0.1      7.7      data = incident.to_dict()
+    49     25000      10554.5      0.4     46.3      data["reporter_username"] = _username(incident.reporter_id)
+    50     25000      10493.3      0.4     46.0      data["assigned_analyst_username"] = _username(incident.assigned_analyst_id)
+    51     25000          4.3      0.0      0.0      return data
+
+Total time: 20.9785 s
+File: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/incidents_service.py
+Function: _username at line 42
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    42                                           def _username(user_id):
+    43     50000      20963.9      0.4     99.9      user = users.get_by_id(user_id) if user_id else None
+    44     50000         14.6      0.0      0.1      return user.username if user else None
+

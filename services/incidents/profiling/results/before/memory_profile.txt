@@ -1,0 +1,32 @@
+Filename: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/incidents_service.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   107     91.7 MiB     85.9 MiB           5   @incidents_bp.route("/incidents", methods=["GET"])
+   108                                         @require_roles(ADMIN, AUDITOR, service=SERVICE)
+   109                                         def get_all_incidents():
+   110     91.7 MiB 2252157.9 MiB       25015       all_incidents = [_present(i) for i in incidents.get_all()]
+   111     92.2 MiB      5.7 MiB          10       return success(f"{len(all_incidents)} incident(s) found",
+   112     91.7 MiB      0.0 MiB           5                      {"count": len(all_incidents), "incidents": all_incidents})
+
+
+Filename: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/incidents_service.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+    47     91.7 MiB 2252157.3 MiB       25000   def _present(incident):
+    48     91.7 MiB      0.0 MiB       25000       data = incident.to_dict()
+    49     91.7 MiB 2252157.5 MiB       25000       data["reporter_username"] = _username(incident.reporter_id)
+    50     91.7 MiB 2252157.5 MiB       25000       data["assigned_analyst_username"] = _username(incident.assigned_analyst_id)
+    51     91.7 MiB      0.0 MiB       25000       return data
+
+
+Filename: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/incidents_service.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+    42     91.7 MiB 4504314.8 MiB       50000   def _username(user_id):
+    43     91.7 MiB      0.2 MiB       50000       user = users.get_by_id(user_id) if user_id else None
+    44     91.7 MiB      0.0 MiB       50000       return user.username if user else None
+
+

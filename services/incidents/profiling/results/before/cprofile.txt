@@ -1,0 +1,59 @@
+         5681848 function calls (5381813 primitive calls) in 22.913 seconds
+
+   Ordered by: cumulative time
+   List reduced from 356 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000   22.942   22.942 profiling_support.py:77(<lambda>)
+        1    0.000    0.000   22.942   22.942 profile_service.py:20(workload)
+        5    0.000    0.000   22.942    4.588 test.py:1163(get)
+        5    0.000    0.000   22.942    4.588 testing.py:204(open)
+        5    0.000    0.000   22.941    4.588 test.py:1062(open)
+        5    0.000    0.000   22.941    4.588 test.py:984(run_wsgi_app)
+        5    0.000    0.000   22.940    4.588 test.py:1230(run_wsgi_app)
+        5    0.000    0.000   22.940    4.588 app.py:1529(__call__)
+        5    0.000    0.000   22.940    4.588 app.py:1479(wsgi_app)
+        5    0.000    0.000   22.938    4.588 app.py:904(full_dispatch_request)
+        5    0.000    0.000   22.937    4.587 app.py:879(dispatch_request)
+        5    0.005    0.001   22.937    4.587 common.py:130(wrapper)
+        5    0.000    0.000   22.927    4.585 incidents_service.py:107(get_all_incidents)
+        5    0.015    0.003   22.623    4.525 incidents_service.py:110(<listcomp>)
+    25000    0.046    0.000   22.608    0.001 incidents_service.py:47(_present)
+    50000    0.054    0.000   20.863    0.000 incidents_service.py:42(_username)
+    50000    0.089    0.000   20.810    0.000 models.py:117(get_by_id)
+    50005    0.092    0.000   20.566    0.000 models.py:98(_query)
+   100020   11.568    0.000   11.568    0.000 {method 'execute' of 'sqlite3.Connection' objects}
+    50010    0.059    0.000    4.775    0.000 database.py:15(connect_to_db)
+    50010    4.041    0.000    4.502    0.000 {built-in method _sqlite3.connect}
+    50010    3.980    0.000    3.980    0.000 {method 'close' of 'sqlite3.Connection' objects}
+    25000    0.033    0.000    1.699    0.000 models.py:84(to_dict)
+    25000    0.026    0.000    1.661    0.000 dataclasses.py:1263(asdict)
+325000/25000    0.685    0.000    1.619    0.000 dataclasses.py:1287(_asdict_inner)
+
+
+
+
+==== sorted by internal time (tottime) ====
+         5681848 function calls (5381813 primitive calls) in 22.913 seconds
+
+   Ordered by: internal time
+   List reduced from 356 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+   100020   11.568    0.000   11.568    0.000 {method 'execute' of 'sqlite3.Connection' objects}
+    50010    4.041    0.000    4.502    0.000 {built-in method _sqlite3.connect}
+    50010    3.980    0.000    3.980    0.000 {method 'close' of 'sqlite3.Connection' objects}
+325000/25000    0.685    0.000    1.619    0.000 dataclasses.py:1287(_asdict_inner)
+    50005    0.368    0.000    0.368    0.000 {method 'fetchall' of 'sqlite3.Cursor' objects}
+   275000    0.319    0.000    0.425    0.000 copy.py:128(deepcopy)
+    75000    0.299    0.000    0.361    0.000 models.py:114(_to_entity)
+    50010    0.196    0.000    0.330    0.000 functools.py:35(update_wrapper)
+   675115    0.139    0.000    0.139    0.000 {built-in method builtins.getattr}
+   350000    0.115    0.000    0.217    0.000 dataclasses.py:1251(_is_dataclass_instance)
+   350020    0.102    0.000    0.102    0.000 {built-in method builtins.hasattr}
+    50005    0.092    0.000   20.566    0.000 models.py:98(_query)
+   925870    0.092    0.000    0.092    0.000 {built-in method builtins.isinstance}
+    50000    0.089    0.000   20.810    0.000 models.py:117(get_by_id)
+       15    0.086    0.006    0.086    0.006 encoder.py:205(iterencode)
+
+

@@ -1,0 +1,52 @@
+Timer unit: 0.001 s
+
+Total time: 0.659875 s
+File: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/assets_service.py
+Function: get_asset at line 105
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   105                                           @assets_bp.route("/assets/<int:asset_id>", methods=["GET"])
+   106                                           @require_roles(ADMIN, ANALYST, AUDITOR, service=SERVICE)
+   107                                           def get_asset(asset_id):
+   108       200         92.4      0.5     14.0      asset = assets.get_by_id(asset_id)
+   109       200          0.1      0.0      0.0      if asset is None:
+   110                                                   raise ApiError(f"Asset with id {asset_id} not found", 404)
+   111       200        567.5      2.8     86.0      return success("Asset found", _with_relations(asset))
+
+Total time: 0.527276 s
+File: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/assets_service.py
+Function: _with_relations at line 35
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+    35                                           def _with_relations(asset):
+    36                                               """Asset plus its owner and related incidents (relationships required by the spec)."""
+    37       200         15.2      0.1      2.9      data = asset.to_dict()
+    38       200         91.3      0.5     17.3      owner = users.get_by_id(asset.owner_id)
+    39       400          0.2      0.0      0.0      data["owner"] = {"user_id": owner.user_id, "full_name": owner.full_name,
+    40       400          0.1      0.0      0.0                       "username": owner.username} if owner else None
+    41       200        405.5      2.0     76.9      related = incidents.search(exact={"asset_id": asset.asset_id})
+    42       400         14.9      0.0      2.8      data["related_incidents"] = [{"incident_id": i.incident_id, "title": i.title, "severity": i.severity,
+    43       200          0.0      0.0      0.0                                    "status": i.status} for i in related]
+    44       200          0.0      0.0      0.0      return data
+
+Total time: 0.403755 s
+File: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/models.py
+Function: BaseRepository.search at line 140
+
+Line #      Hits         Time  Per Hit   % Time  Line Contents
+==============================================================
+   140                                               def search(self, exact=None, partial=None):
+   141                                                   """Parameterised filter: exact {column: value} matches and partial (LIKE) matches."""
+   142       200          0.1      0.0      0.0          clauses, params = [], []
+   143       400          0.3      0.0      0.1          for column, value in (exact or {}).items():
+   144       200          0.2      0.0      0.0              clauses.append(f"{column} = ?")
+   145       200          0.1      0.0      0.0              params.append(value)
+   146       200          0.1      0.0      0.0          for column, value in (partial or {}).items():
+   147                                                       clauses.append(f"{column} LIKE ? COLLATE NOCASE")
+   148                                                       params.append(f"%{value}%")
+   149       200          0.2      0.0      0.1          where = " WHERE " + " AND ".join(clauses) if clauses else ""
+   150       200        290.0      1.4     71.8          rows = self._query(f"SELECT * FROM {self.table}{where} ORDER BY {self.pk}", tuple(params))
+   151       200        112.8      0.6     27.9          return [self._to_entity(r) for r in rows]
+

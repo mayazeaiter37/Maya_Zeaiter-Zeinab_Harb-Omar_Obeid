@@ -1,0 +1,29 @@
+{
+  "service": "Incident Management",
+  "label": "before",
+  "environment": {
+    "python": "3.11.5",
+    "platform": "macOS-26.6.2-x86_64-i386-64bit",
+    "processor": "i386"
+  },
+  "workload": {
+    "users": 2000,
+    "assets": 1000,
+    "incidents": 5000,
+    "description": "5 x GET /incidents (5000 incidents, each with reporter and assigned analyst usernames)"
+  },
+  "wall_time_ms": {
+    "median": 21137.44,
+    "min": 21052.68,
+    "max": 21231.06,
+    "runs": 3
+  },
+  "cprofile": {
+    "function_calls": 5681848,
+    "total_time_ms": 22913.33
+  },
+  "memory": {
+    "peak_rss_mib": 109.51,
+    "peak_python_alloc_mib": 11.77
+  }
+}

@@ -1,0 +1,47 @@
+Filename: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/assets_service.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   105     82.5 MiB     82.4 MiB         200   @assets_bp.route("/assets/<int:asset_id>", methods=["GET"])
+   106                                         @require_roles(ADMIN, ANALYST, AUDITOR, service=SERVICE)
+   107                                         def get_asset(asset_id):
+   108     82.5 MiB      0.0 MiB         200       asset = assets.get_by_id(asset_id)
+   109     82.5 MiB      0.0 MiB         200       if asset is None:
+   110                                                 raise ApiError(f"Asset with id {asset_id} not found", 404)
+   111     82.5 MiB  16505.5 MiB         200       return success("Asset found", _with_relations(asset))
+
+
+Filename: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/assets_service.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+    35     82.5 MiB  16505.4 MiB         200   def _with_relations(asset):
+    36                                             """Asset plus its owner and related incidents (relationships required by the spec)."""
+    37     82.5 MiB      0.0 MiB         200       data = asset.to_dict()
+    38     82.5 MiB      0.0 MiB         200       owner = users.get_by_id(asset.owner_id)
+    39     82.5 MiB      0.0 MiB         400       data["owner"] = {"user_id": owner.user_id, "full_name": owner.full_name,
+    40     82.5 MiB      0.0 MiB         400                        "username": owner.username} if owner else None
+    41     82.5 MiB  16505.4 MiB         200       related = incidents.search(exact={"asset_id": asset.asset_id})
+    42     82.5 MiB      0.0 MiB       60800       data["related_incidents"] = [{"incident_id": i.incident_id, "title": i.title, "severity": i.severity,
+    43     82.5 MiB      0.0 MiB       40200                                     "status": i.status} for i in related]
+    44     82.5 MiB      0.0 MiB         200       return data
+
+
+Filename: /Users/mayazeaiter/Desktop/435 sprint 1/Maya_Zeaiter_Sprint1/models.py
+
+Line #    Mem usage    Increment  Occurrences   Line Contents
+=============================================================
+   140     82.5 MiB  16505.4 MiB         200       def search(self, exact=None, partial=None):
+   141                                                 """Parameterised filter: exact {column: value} matches and partial (LIKE) matches."""
+   142     82.5 MiB      0.0 MiB         200           clauses, params = [], []
+   143     82.5 MiB      0.0 MiB         400           for column, value in (exact or {}).items():
+   144     82.5 MiB      0.0 MiB         200               clauses.append(f"{column} = ?")
+   145     82.5 MiB      0.0 MiB         200               params.append(value)
+   146     82.5 MiB      0.0 MiB         200           for column, value in (partial or {}).items():
+   147                                                     clauses.append(f"{column} LIKE ? COLLATE NOCASE")
+   148                                                     params.append(f"%{value}%")
+   149     82.5 MiB      0.0 MiB         200           where = " WHERE " + " AND ".join(clauses) if clauses else ""
+   150     82.5 MiB      0.0 MiB         200           rows = self._query(f"SELECT * FROM {self.table}{where} ORDER BY {self.pk}", tuple(params))
+   151     82.5 MiB      0.0 MiB       20600           return [self._to_entity(r) for r in rows]
+
+
