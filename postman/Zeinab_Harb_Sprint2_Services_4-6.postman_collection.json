@@ -1,0 +1,895 @@
+{
+  "info": {
+    "name": "Zeinab Harb - Sprint II - Services 4-6 status codes",
+    "description": "Requirement 5 (Zeinab Harb): 400, 401, 403, 404, 500 and 503 on the Threat Intelligence (5104), Security Audit Logging (5105) and Security Reports (5106) services. Run '0. Login' first (it stores the tokens). 500 and 503 are sent with the header X-Fault-Inject to the fault-demo copies of the services on ports 6104-6106, which run in development mode with ENABLE_FAULT_INJECTION=true (refused in production).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Login (run first)",
+      "item": [
+        {
+          "name": "Login as admin_maya (Security Administrator)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{users_url}}/users/login",
+              "host": [
+                "{{users_url}}"
+              ],
+              "path": [
+                "users",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin_maya\",\n  \"password\": \"Admin@1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logged in\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"admin_token\", pm.response.json().data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as analyst_karim (Security Analyst)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{users_url}}/users/login",
+              "host": [
+                "{{users_url}}"
+              ],
+              "path": [
+                "users",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"analyst_karim\",\n  \"password\": \"Analyst@1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logged in\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"analyst_token\", pm.response.json().data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login as user_rami (Regular User)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{users_url}}/users/login",
+              "host": [
+                "{{users_url}}"
+              ],
+              "path": [
+                "users",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user_rami\",\n  \"password\": \"User@1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logged in\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"regular_token\", pm.response.json().data.token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Service 4 - Threat Intelligence (5104)",
+      "item": [
+        {
+          "name": "400 Bad Request - invalid IP address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{threats_url}}/threats",
+              "host": [
+                "{{threats_url}}"
+              ],
+              "path": [
+                "threats"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"threat_type\": \"IP Address\",\n  \"threat_value\": \"300.1.1.1\",\n  \"description\": \"bad value\",\n  \"severity_level\": \"High\",\n  \"source\": \"Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error body names the developer\", () => pm.expect(pm.response.json().developer).to.eql(\"Zeinab Harb\"));",
+                  "pm.test(\"No stack trace or SQL in the body\", () => pm.expect(pm.response.text()).to.not.match(/Traceback|secrets\\.env|sqlite3/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "401 Unauthorized - no token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{threats_url}}/threats",
+              "host": [
+                "{{threats_url}}"
+              ],
+              "path": [
+                "threats"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Error body names the developer\", () => pm.expect(pm.response.json().developer).to.eql(\"Zeinab Harb\"));",
+                  "pm.test(\"No stack trace or SQL in the body\", () => pm.expect(pm.response.text()).to.not.match(/Traceback|secrets\\.env|sqlite3/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 Forbidden - analyst adds a threat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analyst_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{threats_url}}/threats",
+              "host": [
+                "{{threats_url}}"
+              ],
+              "path": [
+                "threats"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"threat_type\": \"Domain\",\n  \"threat_value\": \"evil-site.example.com\",\n  \"description\": \"test\",\n  \"severity_level\": \"High\",\n  \"source\": \"Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Error body names the developer\", () => pm.expect(pm.response.json().developer).to.eql(\"Zeinab Harb\"));",
+                  "pm.test(\"No stack trace or SQL in the body\", () => pm.expect(pm.response.text()).to.not.match(/Traceback|secrets\\.env|sqlite3/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404 Not Found - unknown threat id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{threats_url}}/threats/9999",
+              "host": [
+                "{{threats_url}}"
+              ],
+              "path": [
+                "threats",
+                "9999"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Error body names the developer\", () => pm.expect(pm.response.json().developer).to.eql(\"Zeinab Harb\"));",
+                  "pm.test(\"No stack trace or SQL in the body\", () => pm.expect(pm.response.text()).to.not.match(/Traceback|secrets\\.env|sqlite3/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "500 Internal Server Error - unexpected failure",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "X-Fault-Inject",
+                "value": "500"
+              }
+            ],
+            "url": {
+              "raw": "{{threats_fault_url}}/threats",
+              "host": [
+                "{{threats_fault_url}}"
+              ],
+              "path": [
+                "threats"
+              ]
+            },
+            "description": "Sent to the fault-demo copy of the service (docker compose --profile fault-demo, APP_ENV=development, ENABLE_FAULT_INJECTION=true)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 500\", () => pm.response.to.have.status(500));",
+                  "pm.test(\"Error body names the developer\", () => pm.expect(pm.response.json().developer).to.eql(\"Zeinab Harb\"));",
+                  "pm.test(\"No stack trace or SQL in the body\", () => pm.expect(pm.response.text()).to.not.match(/Traceback|secrets\\.env|sqlite3/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "503 Service Unavailable - database down",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "X-Fault-Inject",
+                "value": "503"
+              }
+            ],
+            "url": {
+              "raw": "{{threats_fault_url}}/threats",
+              "host": [
+                "{{threats_fault_url}}"
+              ],
+              "path": [
+                "threats"
+              ]
+            },
+            "description": "Sent to the fault-demo copy of the service (docker compose --profile fault-demo, APP_ENV=development, ENABLE_FAULT_INJECTION=true)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 503\", () => pm.response.to.have.status(503));",
+                  "pm.test(\"Error body names the developer\", () => pm.expect(pm.response.json().developer).to.eql(\"Zeinab Harb\"));",
+                  "pm.test(\"No stack trace or SQL in the body\", () => pm.expect(pm.response.text()).to.not.match(/Traceback|secrets\\.env|sqlite3/));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Service 5 - Security Audit Logging (5105)",
+      "item": [
+        {
+          "name": "400 Bad Request - invalid severity and service",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{logs_url}}/logs",
+              "host": [
+                "{{logs_url}}"
+              ],
+              "path": [
+                "logs"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": 1,\n  \"action_performed\": \"FIREWALL_RULE_CHANGED\",\n  \"description\": \"test\",\n  \"severity_level\": \"Loud\",\n  \"related_service\": \"Coffee Machine\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error body names the developer\", () => pm.expect(pm.response.json().developer).to.eql(\"Zeinab Harb\"));",
+                  "pm.test(\"No stack trace or SQL in the body\", () => pm.expect(pm.response.text()).to.not.match(/Traceback|secrets\\.env|sqlite3/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "401 Unauthorized - no token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{logs_url}}/logs",
+              "host": [
+                "{{logs_url}}"
+              ],
+              "path": [
+                "logs"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Error body names the developer\", () => pm.expect(pm.response.json().developer).to.eql(\"Zeinab Harb\"));",
+                  "pm.test(\"No stack trace or SQL in the body\", () => pm.expect(pm.response.text()).to.not.match(/Traceback|secrets\\.env|sqlite3/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 Forbidden - regular user reads audit logs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{regular_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{logs_url}}/logs",
+              "host": [
+                "{{logs_url}}"
+              ],
+              "path": [
+                "logs"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Error body names the developer\", () => pm.expect(pm.response.json().developer).to.eql(\"Zeinab Harb\"));",
+                  "pm.test(\"No stack trace or SQL in the body\", () => pm.expect(pm.response.text()).to.not.match(/Traceback|secrets\\.env|sqlite3/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404 Not Found - unknown log id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{logs_url}}/logs/999999",
+              "host": [
+                "{{logs_url}}"
+              ],
+              "path": [
+                "logs",
+                "999999"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Error body names the developer\", () => pm.expect(pm.response.json().developer).to.eql(\"Zeinab Harb\"));",
+                  "pm.test(\"No stack trace or SQL in the body\", () => pm.expect(pm.response.text()).to.not.match(/Traceback|secrets\\.env|sqlite3/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "500 Internal Server Error - unexpected failure",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "X-Fault-Inject",
+                "value": "500"
+              }
+            ],
+            "url": {
+              "raw": "{{logs_fault_url}}/logs",
+              "host": [
+                "{{logs_fault_url}}"
+              ],
+              "path": [
+                "logs"
+              ]
+            },
+            "description": "Sent to the fault-demo copy of the service (docker compose --profile fault-demo, APP_ENV=development, ENABLE_FAULT_INJECTION=true)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 500\", () => pm.response.to.have.status(500));",
+                  "pm.test(\"Error body names the developer\", () => pm.expect(pm.response.json().developer).to.eql(\"Zeinab Harb\"));",
+                  "pm.test(\"No stack trace or SQL in the body\", () => pm.expect(pm.response.text()).to.not.match(/Traceback|secrets\\.env|sqlite3/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "503 Service Unavailable - database down",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "X-Fault-Inject",
+                "value": "503"
+              }
+            ],
+            "url": {
+              "raw": "{{logs_fault_url}}/logs",
+              "host": [
+                "{{logs_fault_url}}"
+              ],
+              "path": [
+                "logs"
+              ]
+            },
+            "description": "Sent to the fault-demo copy of the service (docker compose --profile fault-demo, APP_ENV=development, ENABLE_FAULT_INJECTION=true)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 503\", () => pm.response.to.have.status(503));",
+                  "pm.test(\"Error body names the developer\", () => pm.expect(pm.response.json().developer).to.eql(\"Zeinab Harb\"));",
+                  "pm.test(\"No stack trace or SQL in the body\", () => pm.expect(pm.response.text()).to.not.match(/Traceback|secrets\\.env|sqlite3/));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Service 6 - Security Reports (5106)",
+      "item": [
+        {
+          "name": "400 Bad Request - invalid query parameter",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{reports_url}}/reports/summary?refresh=maybe",
+              "host": [
+                "{{reports_url}}"
+              ],
+              "path": [
+                "reports",
+                "summary"
+              ],
+              "query": [
+                {
+                  "key": "refresh",
+                  "value": "maybe"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error body names the developer\", () => pm.expect(pm.response.json().developer).to.eql(\"Zeinab Harb\"));",
+                  "pm.test(\"No stack trace or SQL in the body\", () => pm.expect(pm.response.text()).to.not.match(/Traceback|secrets\\.env|sqlite3/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "401 Unauthorized - no token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{reports_url}}/reports/summary",
+              "host": [
+                "{{reports_url}}"
+              ],
+              "path": [
+                "reports",
+                "summary"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Error body names the developer\", () => pm.expect(pm.response.json().developer).to.eql(\"Zeinab Harb\"));",
+                  "pm.test(\"No stack trace or SQL in the body\", () => pm.expect(pm.response.text()).to.not.match(/Traceback|secrets\\.env|sqlite3/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 Forbidden - analyst opens a report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{analyst_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{reports_url}}/reports/summary",
+              "host": [
+                "{{reports_url}}"
+              ],
+              "path": [
+                "reports",
+                "summary"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Error body names the developer\", () => pm.expect(pm.response.json().developer).to.eql(\"Zeinab Harb\"));",
+                  "pm.test(\"No stack trace or SQL in the body\", () => pm.expect(pm.response.text()).to.not.match(/Traceback|secrets\\.env|sqlite3/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404 Not Found - unknown report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{reports_url}}/reports/budget",
+              "host": [
+                "{{reports_url}}"
+              ],
+              "path": [
+                "reports",
+                "budget"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Error body names the developer\", () => pm.expect(pm.response.json().developer).to.eql(\"Zeinab Harb\"));",
+                  "pm.test(\"No stack trace or SQL in the body\", () => pm.expect(pm.response.text()).to.not.match(/Traceback|secrets\\.env|sqlite3/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "500 Internal Server Error - unexpected failure",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "X-Fault-Inject",
+                "value": "500"
+              }
+            ],
+            "url": {
+              "raw": "{{reports_fault_url}}/reports/summary",
+              "host": [
+                "{{reports_fault_url}}"
+              ],
+              "path": [
+                "reports",
+                "summary"
+              ]
+            },
+            "description": "Sent to the fault-demo copy of the service (docker compose --profile fault-demo, APP_ENV=development, ENABLE_FAULT_INJECTION=true)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 500\", () => pm.response.to.have.status(500));",
+                  "pm.test(\"Error body names the developer\", () => pm.expect(pm.response.json().developer).to.eql(\"Zeinab Harb\"));",
+                  "pm.test(\"No stack trace or SQL in the body\", () => pm.expect(pm.response.text()).to.not.match(/Traceback|secrets\\.env|sqlite3/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "503 Service Unavailable - database down",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "X-Fault-Inject",
+                "value": "503"
+              }
+            ],
+            "url": {
+              "raw": "{{reports_fault_url}}/reports/summary",
+              "host": [
+                "{{reports_fault_url}}"
+              ],
+              "path": [
+                "reports",
+                "summary"
+              ]
+            },
+            "description": "Sent to the fault-demo copy of the service (docker compose --profile fault-demo, APP_ENV=development, ENABLE_FAULT_INJECTION=true)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 503\", () => pm.response.to.have.status(503));",
+                  "pm.test(\"Error body names the developer\", () => pm.expect(pm.response.json().developer).to.eql(\"Zeinab Harb\"));",
+                  "pm.test(\"No stack trace or SQL in the body\", () => pm.expect(pm.response.text()).to.not.match(/Traceback|secrets\\.env|sqlite3/));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "users_url",
+      "value": "http://localhost:5101"
+    },
+    {
+      "key": "threats_url",
+      "value": "http://localhost:5104"
+    },
+    {
+      "key": "logs_url",
+      "value": "http://localhost:5105"
+    },
+    {
+      "key": "reports_url",
+      "value": "http://localhost:5106"
+    },
+    {
+      "key": "admin_token",
+      "value": ""
+    },
+    {
+      "key": "analyst_token",
+      "value": ""
+    },
+    {
+      "key": "regular_token",
+      "value": ""
+    },
+    {
+      "key": "threats_fault_url",
+      "value": "http://localhost:6104"
+    },
+    {
+      "key": "logs_fault_url",
+      "value": "http://localhost:6105"
+    },
+    {
+      "key": "reports_fault_url",
+      "value": "http://localhost:6106"
+    }
+  ]
+}
